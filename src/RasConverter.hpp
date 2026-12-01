@@ -20,10 +20,32 @@
 
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <stdexcept>
 #include <string>
+#include <vector>
 #include "Fidelity.hpp"
 
 namespace RAS {
+
+// Why a varistor / thermistor lowering refused a part. Callers decide on this enum, never on the message.
+enum class RasErrorReason {
+    MissingField,          // a value the model needs is not stated; fields() names it
+    SeedNotRealizable,     // a pre-sourcing seed cannot state what the model needs (varistor exponent)
+    NotRisingCharacteristic,  // the stated varistor points do not describe a rising I(V)
+    AmbientRequired,       // a thermistor needs the operating point's ambient temperature
+    UnsupportedTechnology  // e.g. a PTC away from 25 degC (no B law describes it)
+};
+
+class RasConversionError : public std::runtime_error {
+public:
+    RasConversionError(RasErrorReason reason, std::vector<std::string> fields, const std::string& message)
+        : std::runtime_error(message), reason_(reason), fields_(std::move(fields)) {}
+    RasErrorReason reason() const { return reason_; }
+    const std::vector<std::string>& fields() const { return fields_; }
+private:
+    RasErrorReason reason_;
+    std::vector<std::string> fields_;
+};
 
 // peas: a PEAS resistor document. Returns a CIAS leaf brick as JSON.
 // Also lowers the other RAS two-terminal kinds (ABT #2705):

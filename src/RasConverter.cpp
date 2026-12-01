@@ -85,17 +85,19 @@ const json& value_block(const json& peas, const char* kind, const PEAS::Fidelity
     if (fidelity.origin == Origin::REQUIREMENTS) {
         if (!peas.contains("inputs") || !peas.at("inputs").is_object()
             || !peas.at("inputs").contains("designRequirements"))
-            throw std::runtime_error(std::string("RAS ideal: ") + kind + " inputs.designRequirements missing");
+            throw RasConversionError(RasErrorReason::MissingField, {"inputs.designRequirements"},
+                                     std::string("RAS ideal: ") + kind + " inputs.designRequirements missing");
         return peas.at("inputs").at("designRequirements");
     }
     const json& part = peas.at(kind);
     if (!part.is_object() || !part.contains("manufacturerInfo") || !part.at("manufacturerInfo").is_object())
-        throw std::runtime_error(std::string("RAS real: '") + kind + ".manufacturerInfo' missing — a pre-sourcing "
+        throw RasConversionError(RasErrorReason::MissingField, {"manufacturerInfo"}, std::string("RAS real: '") + kind + ".manufacturerInfo' missing — a pre-sourcing "
                                  "seed has no datasheet; source the part or use REQUIREMENTS fidelity");
     const json& mi = part.at("manufacturerInfo");
     if (!mi.contains("datasheetInfo") || !mi.at("datasheetInfo").is_object()
         || !mi.at("datasheetInfo").contains("electrical") || !mi.at("datasheetInfo").at("electrical").is_object())
-        throw std::runtime_error(std::string("RAS real: ") + kind + " datasheetInfo.electrical missing");
+        throw RasConversionError(RasErrorReason::MissingField, {"datasheetInfo.electrical"},
+                                 std::string("RAS real: ") + kind + " datasheetInfo.electrical missing");
     return mi.at("datasheetInfo").at("electrical");
 }
 
@@ -106,7 +108,7 @@ std::string num17(double v) {
     return o.str();
 }
 
-// Varistor (MOV): a controlled current from its clamping characteristic I = I_ref * pwrs(v/V_ref, alpha),
+// Varistor (MOV): a controlled current from its clamping characteristic I = I_ref * sgn(v)*|v/V_ref|^alpha,
 // odd in v (a varistor conducts symmetrically). alpha comes ONLY from two points the part states: the
 // varistor voltage V_1mA, which RAS defines at the 1 mA reference current, and the clamping voltage at its
 // stated test current: alpha = ln(I_c / 1 mA) / ln(V_c / V_1mA). A part (or seed) that states fewer than two
@@ -115,7 +117,7 @@ json varistor_leaf(const json& peas, const PEAS::Fidelity& fidelity, const std::
     using Origin = PEAS::Fidelity::Origin;
     const json& b = value_block(peas, "varistor", fidelity);
     if (fidelity.origin == Origin::REQUIREMENTS)
-        throw std::runtime_error("RAS ideal: a varistor seed states at most one point of its characteristic "
+        throw RasConversionError(RasErrorReason::SeedNotRealizable, {}, "RAS ideal: a varistor seed states at most one point of its characteristic "
                                  "(designRequirements.maximumClampingVoltage, with no current) — the clamping "
                                  "exponent needs two stated points (varistor voltage at 1 mA and clamping voltage "
                                  "at its test current); bind a part");
@@ -125,16 +127,16 @@ json varistor_leaf(const json& peas, const PEAS::Fidelity& fidelity, const std::
     if (!missing.empty()) {
         std::string m;
         for (const auto& k : missing) m += (m.empty() ? "" : ", ") + k;
-        throw std::runtime_error("RAS real: varistor '" + name + "' states fewer than two points of its clamping "
+        throw RasConversionError(RasErrorReason::MissingField, missing, "RAS real: varistor '" + name + "' states fewer than two points of its clamping "
                                  "characteristic (missing " + m + "); the exponent needs the varistor voltage "
                                  "at 1 mA and the clamping voltage at its stated test current");
     }
     constexpr double kVaristorReferenceCurrent = 1e-3;   // RAS varistorVoltage is defined at 1 mA
     const double v1 = PEAS::resolve_dimensional_values(b.at("varistorVoltage"));
-    const double vc = b.at("clampingVoltage").get<double>();
-    const double ic = b.at("clampingCurrent").get<double>();
+    const double vc = PEAS::resolve_dimensional_values(b.at("clampingVoltage"));
+    const double ic = PEAS::resolve_dimensional_values(b.at("clampingCurrent"));
     if (!(v1 > 0.0) || !(vc > v1) || !(ic > kVaristorReferenceCurrent))
-        throw std::runtime_error("RAS real: varistor '" + name + "' clamping points are not a rising "
+        throw RasConversionError(RasErrorReason::NotRisingCharacteristic, {}, "RAS real: varistor '" + name + "' clamping points are not a rising "
                                  "characteristic (V_1mA=" + num17(v1) + " V, V_c=" + num17(vc) + " V at " +
                                  num17(ic) + " A)");
     const double alpha = std::log(ic / kVaristorReferenceCurrent) / std::log(vc / v1);
@@ -144,8 +146,9 @@ json varistor_leaf(const json& peas, const PEAS::Fidelity& fidelity, const std::
     atom["behavioral"]["output"] = json{
         {"quantity", "current"},
         {"across", json::array({"1", "2"})},
-        {"expression", "(" + num17(kVaristorReferenceCurrent) + ")*pwrs(v(1,2)/(" + num17(v1) + "),(" +
-                           num17(alpha) + "))"}};
+        // sgn(v)*pow(|v|/V1, alpha): odd in v. (pwrs() would say the same, but ngspice 42 has no pwrs.)
+        {"expression", "(" + num17(kVaristorReferenceCurrent) + ")*sgn(v(1,2))*pow(abs(v(1,2))/(" + num17(v1) +
+                           "),(" + num17(alpha) + "))"}};
     atom["inputs"]["designRequirements"] = json::object();
 
     json leaf;
@@ -163,15 +166,31 @@ double thermistor_resistance(const json& peas, const PEAS::Fidelity& fidelity, c
                              std::optional<double> ambient) {
     const json& b = value_block(peas, "thermistor", fidelity);
     if (!b.contains("resistanceAt25C") || b.at("resistanceAt25C").is_null())
-        throw std::runtime_error("RAS: thermistor '" + name + "' states no resistanceAt25C");
+        throw RasConversionError(RasErrorReason::MissingField, {"resistanceAt25C"},
+                                 "RAS: thermistor '" + name + "' states no resistanceAt25C");
     const double r25 = PEAS::resolve_dimensional_values(b.at("resistanceAt25C"));
     if (!ambient)
-        throw std::runtime_error("RAS: thermistor '" + name + "' needs the operating point's ambientTemperature "
+        throw RasConversionError(RasErrorReason::AmbientRequired, {}, "RAS: thermistor '" + name + "' needs the operating point's ambientTemperature "
                                  "to take its resistance (none was given)");
     constexpr double kT25 = 25.0;
     if (*ambient == kT25) return r25;
+    // The B law describes an NTC only; a ceramic PTC switches near its switchTemperature and states no B.
+    // The technology is read from the bound part (a seed states none, so away from 25 degC it needs B, below).
+    if (fidelity.origin != PEAS::Fidelity::Origin::REQUIREMENTS) {
+        const json& mi = peas.at("thermistor").at("manufacturerInfo");
+        const json* part = (mi.contains("datasheetInfo") && mi.at("datasheetInfo").contains("part"))
+                               ? &mi.at("datasheetInfo").at("part") : nullptr;
+        if (!part || !part->contains("technology") || !part->at("technology").is_string())
+            throw RasConversionError(RasErrorReason::MissingField, {"datasheetInfo.part.technology"},
+                                     "RAS: thermistor '" + name + "' states no technology (ntc/ptc)");
+        if (part->at("technology").get<std::string>() != "ntc")
+            throw RasConversionError(RasErrorReason::UnsupportedTechnology, {},
+                                     "RAS: thermistor '" + name + "' is a " +
+                                     part->at("technology").get<std::string>() + "; only an NTC's resistance "
+                                     "away from 25 degC follows the B law");
+    }
     if (!b.contains("bConstant") || !b.at("bConstant").is_number())
-        throw std::runtime_error("RAS: thermistor '" + name + "' states no bConstant, so its resistance at " +
+        throw RasConversionError(RasErrorReason::MissingField, {"bConstant"}, "RAS: thermistor '" + name + "' states no bConstant, so its resistance at " +
                                  num17(*ambient) + " degC (not 25 degC) cannot be taken");
     const double beta = b.at("bConstant").get<double>();
     constexpr double kKelvin = 273.15;
