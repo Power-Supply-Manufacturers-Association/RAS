@@ -19,14 +19,22 @@
 // Convention: a resistor's two terminals are pins "1" and "2".
 
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <string>
 #include "Fidelity.hpp"
 
 namespace RAS {
 
 // peas: a PEAS resistor document. Returns a CIAS leaf brick as JSON.
+// Also lowers the other RAS two-terminal kinds (ABT #2705):
+//   varistor  : a controlled current I = 1 mA * pwrs(v / V_1mA, alpha) between pins "1" and "2", alpha from
+//               the two points the part states (V_1mA and the clamping voltage at its test current);
+//               throws with fewer than two points (every varistor seed does).
+//   thermistor: a resistor at `ambientTemperature` (the operating point's ambient, degC) from R25 and the B
+//               constant (B required only away from 25 degC); throws without an ambient. No self-heating.
 nlohmann::json ras_to_cias(const nlohmann::json& peas,
                            const PEAS::Fidelity& fidelity,
-                           const std::string& name = "resistor");
+                           const std::string& name = "resistor",
+                           std::optional<double> ambientTemperature = std::nullopt);
 
 } // namespace RAS

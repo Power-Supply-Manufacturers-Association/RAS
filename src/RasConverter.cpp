@@ -1,9 +1,13 @@
 #include "RasConverter.hpp"
 #include "RAS.hpp"        // quicktype-generated typed structs (build/RAS.hpp)
 #include "Dimension.hpp"  // PEAS::resolve_dimensional_values
+#include "DimensionJson.hpp" // PEAS::resolve_dimensional_values (nlohmann::json overload)
 
+#include <cmath>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
+#include <vector>
 
 namespace RAS {
 
@@ -72,10 +76,116 @@ json pin_port_net(const std::string& net, const std::string& comp,
     return json{{"name", net}, {"endpoints", endpoints}};
 }
 
+// The block a varistor/thermistor value is read from, per the fidelity origin: the bound part's
+// manufacturerInfo.datasheetInfo.electrical (DATASHEET) or the seed's inputs.designRequirements
+// (REQUIREMENTS). Absent block -> throw; nothing is defaulted.
+const json& value_block(const json& peas, const char* kind, const PEAS::Fidelity& fidelity) {
+    using Origin = PEAS::Fidelity::Origin;
+    PEAS::reject_mkf_model(fidelity, "RAS");
+    if (fidelity.origin == Origin::REQUIREMENTS) {
+        if (!peas.contains("inputs") || !peas.at("inputs").is_object()
+            || !peas.at("inputs").contains("designRequirements"))
+            throw std::runtime_error(std::string("RAS ideal: ") + kind + " inputs.designRequirements missing");
+        return peas.at("inputs").at("designRequirements");
+    }
+    const json& part = peas.at(kind);
+    if (!part.is_object() || !part.contains("manufacturerInfo") || !part.at("manufacturerInfo").is_object())
+        throw std::runtime_error(std::string("RAS real: '") + kind + ".manufacturerInfo' missing — a pre-sourcing "
+                                 "seed has no datasheet; source the part or use REQUIREMENTS fidelity");
+    const json& mi = part.at("manufacturerInfo");
+    if (!mi.contains("datasheetInfo") || !mi.at("datasheetInfo").is_object()
+        || !mi.at("datasheetInfo").contains("electrical") || !mi.at("datasheetInfo").at("electrical").is_object())
+        throw std::runtime_error(std::string("RAS real: ") + kind + " datasheetInfo.electrical missing");
+    return mi.at("datasheetInfo").at("electrical");
+}
+
+std::string num17(double v) {
+    std::ostringstream o;
+    o.precision(17);
+    o << v;
+    return o.str();
+}
+
+// Varistor (MOV): a controlled current from its clamping characteristic I = I_ref * pwrs(v/V_ref, alpha),
+// odd in v (a varistor conducts symmetrically). alpha comes ONLY from two points the part states: the
+// varistor voltage V_1mA, which RAS defines at the 1 mA reference current, and the clamping voltage at its
+// stated test current: alpha = ln(I_c / 1 mA) / ln(V_c / V_1mA). A part (or seed) that states fewer than two
+// points throws: nothing is assumed about the exponent.
+json varistor_leaf(const json& peas, const PEAS::Fidelity& fidelity, const std::string& name) {
+    using Origin = PEAS::Fidelity::Origin;
+    const json& b = value_block(peas, "varistor", fidelity);
+    if (fidelity.origin == Origin::REQUIREMENTS)
+        throw std::runtime_error("RAS ideal: a varistor seed states at most one point of its characteristic "
+                                 "(designRequirements.maximumClampingVoltage, with no current) — the clamping "
+                                 "exponent needs two stated points (varistor voltage at 1 mA and clamping voltage "
+                                 "at its test current); bind a part");
+    std::vector<std::string> missing;
+    for (const char* k : {"varistorVoltage", "clampingVoltage", "clampingCurrent"})
+        if (!b.contains(k) || b.at(k).is_null()) missing.push_back(k);
+    if (!missing.empty()) {
+        std::string m;
+        for (const auto& k : missing) m += (m.empty() ? "" : ", ") + k;
+        throw std::runtime_error("RAS real: varistor '" + name + "' states fewer than two points of its clamping "
+                                 "characteristic (missing " + m + "); the exponent needs the varistor voltage "
+                                 "at 1 mA and the clamping voltage at its stated test current");
+    }
+    constexpr double kVaristorReferenceCurrent = 1e-3;   // RAS varistorVoltage is defined at 1 mA
+    const double v1 = PEAS::resolve_dimensional_values(b.at("varistorVoltage"));
+    const double vc = b.at("clampingVoltage").get<double>();
+    const double ic = b.at("clampingCurrent").get<double>();
+    if (!(v1 > 0.0) || !(vc > v1) || !(ic > kVaristorReferenceCurrent))
+        throw std::runtime_error("RAS real: varistor '" + name + "' clamping points are not a rising "
+                                 "characteristic (V_1mA=" + num17(v1) + " V, V_c=" + num17(vc) + " V at " +
+                                 num17(ic) + " A)");
+    const double alpha = std::log(ic / kVaristorReferenceCurrent) / std::log(vc / v1);
+
+    json atom;
+    atom["behavioral"]["nature"] = "controlled";
+    atom["behavioral"]["output"] = json{
+        {"quantity", "current"},
+        {"across", json::array({"1", "2"})},
+        {"expression", "(" + num17(kVaristorReferenceCurrent) + ")*pwrs(v(1,2)/(" + num17(v1) + "),(" +
+                           num17(alpha) + "))"}};
+    atom["inputs"]["designRequirements"] = json::object();
+
+    json leaf;
+    leaf["name"] = name;
+    leaf["ports"] = json::array({json{{"name", "1"}}, json{{"name", "2"}}});
+    leaf["components"] = json::array({json{{"name", "V"}, {"data", atom}}});
+    leaf["connections"] = json::array({pin_port_net("1", "V", "1", "1"), pin_port_net("2", "V", "2", "2")});
+    return leaf;
+}
+
+// Thermistor: its zero-power resistance at the operating point's ambient, from R25 and the B constant:
+// R(T) = R25 * exp(B * (1/T - 1/T25)), T in kelvin. B is required only when the ambient differs from 25 degC
+// (at 25 degC the value IS R25); the ambient itself is required. No self-heating.
+double thermistor_resistance(const json& peas, const PEAS::Fidelity& fidelity, const std::string& name,
+                             std::optional<double> ambient) {
+    const json& b = value_block(peas, "thermistor", fidelity);
+    if (!b.contains("resistanceAt25C") || b.at("resistanceAt25C").is_null())
+        throw std::runtime_error("RAS: thermistor '" + name + "' states no resistanceAt25C");
+    const double r25 = PEAS::resolve_dimensional_values(b.at("resistanceAt25C"));
+    if (!ambient)
+        throw std::runtime_error("RAS: thermistor '" + name + "' needs the operating point's ambientTemperature "
+                                 "to take its resistance (none was given)");
+    constexpr double kT25 = 25.0;
+    if (*ambient == kT25) return r25;
+    if (!b.contains("bConstant") || !b.at("bConstant").is_number())
+        throw std::runtime_error("RAS: thermistor '" + name + "' states no bConstant, so its resistance at " +
+                                 num17(*ambient) + " degC (not 25 degC) cannot be taken");
+    const double beta = b.at("bConstant").get<double>();
+    constexpr double kKelvin = 273.15;
+    return r25 * std::exp(beta * (1.0 / (*ambient + kKelvin) - 1.0 / (kT25 + kKelvin)));
+}
+
 } // namespace
 
-json ras_to_cias(const json& peas, const PEAS::Fidelity& fidelity, const std::string& name) {
-    const double r = resolve_resistance(peas, fidelity);
+json ras_to_cias(const json& peas, const PEAS::Fidelity& fidelity, const std::string& name,
+                 std::optional<double> ambientTemperature) {
+    if (peas.contains("varistor")) return varistor_leaf(peas, fidelity, name);
+    const double r = peas.contains("thermistor")
+        ? thermistor_resistance(peas, fidelity, name, ambientTemperature)
+        : resolve_resistance(peas, fidelity);
 
     // Leaf: 2 ports ("1","2"), one ideal-resistor atom, two nets each exposing a port.
     // NOTE: real (DATASHEET) parasitic series-L / shunt-C synthesis is Phase 4 — to be added as
