@@ -521,3 +521,41 @@ def test_varistor_unknown_surge_waveform_rejected(ras_validator, varistor_doc, w
     _varistor_electrical(varistor_doc)["surgeWaveform"] = w
     msgs = [e.message for e in ras_validator.iter_errors(varistor_doc)]
     assert any("is not one of" in m for m in msgs), msgs
+
+
+# --- Zero-ohm jumpers (Alf 2026-12-02: RAS proposal zero-ohm-jumpers.md) ---
+
+def _jumper(resistor_doc):
+    el = resistor_doc["resistor"]["manufacturerInfo"]["datasheetInfo"]["electrical"]
+    el["resistance"] = {"nominal": 0}
+    el.pop("tolerance", None)
+    el.pop("powerRating", None)
+    el.pop("powerRatingTemperature", None)
+    el.pop("temperatureCoefficient", None)
+    el["maximumResistance"] = 0.02
+    el["ratedCurrent"] = 2.0
+    el["ratedCurrentTemperature"] = 70
+    return resistor_doc, el
+
+
+def test_zero_ohm_jumper_validates(ras_validator, resistor_doc):
+    doc, _ = _jumper(resistor_doc)
+    assert_valid(ras_validator, doc)
+
+
+def test_jumper_requires_maximum_resistance(ras_validator, resistor_doc):
+    doc, el = _jumper(resistor_doc)
+    del el["maximumResistance"]
+    assert_invalid(ras_validator, doc)
+
+
+def test_resistor_still_requires_tolerance(ras_validator, resistor_doc):
+    el = resistor_doc["resistor"]["manufacturerInfo"]["datasheetInfo"]["electrical"]
+    del el["tolerance"]
+    assert_invalid(ras_validator, resistor_doc)
+
+
+def test_jumper_fields_are_jumper_only(ras_validator, resistor_doc):
+    el = resistor_doc["resistor"]["manufacturerInfo"]["datasheetInfo"]["electrical"]
+    el["maximumResistance"] = 0.02
+    assert_invalid(ras_validator, resistor_doc)

@@ -192,7 +192,7 @@ Electrical characteristics of the resistor. **Required: `resistance`, `tolerance
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `resistance` | [dimensionWithTolerance](#dimensionwithtolerance) | Yes | Nominal resistance in Ohms. Typically only `nominal` is specified, since the separate `tolerance` field captures the percentage. |
-| `tolerance` | number ≥ 0 | Yes | Resistance tolerance as a fraction. `0.01` = 1%, `0.001` = 0.1%. |
+| `tolerance` | number ≥ 0 | Yes, except jumpers | Resistance tolerance as a fraction. `0.01` = 1%, `0.001` = 0.1%. Not required on a zero-ohm jumper. |
 | `temperatureCoefficient` | number | No | Temperature coefficient of resistance (TCR) in ppm/K. Typical values: thin film 5-50, thick film 100-200, foil <1. |
 | `powerRating` | number ≥ 0 | Yes | Maximum continuous power dissipation in Watts at the reference temperature. |
 | `powerRatingTemperature` | number | No | Reference temperature (in Celsius) at which `powerRating` applies. Typically 70 C for SMD resistors. Above this temperature, the power must be derated per the `factors` section. |
@@ -200,6 +200,13 @@ Electrical characteristics of the resistor. **Required: `resistance`, `tolerance
 | `maxOverloadVoltage` | number ≥ 0 | No | Maximum overload voltage in Volts (short-duration stress test per IEC 60115). |
 | `insulationResistance` | number ≥ 0 | No | Insulation resistance in Ohms (typically > 1 GOhm). |
 | `noiseIndex` | number | No | Current noise index in dB. Lower is better. Relevant for thin film and foil types. |
+| `maximumResistance` | number > 0 | Jumpers only | Zero-ohm jumper (`resistance.nominal` 0): the printed upper bound of its resistance, Ω (Vishay CRCW: 20 mΩ; YAGEO: < 50 mΩ). Required on a jumper, not allowed on any other resistor. |
+| `ratedCurrent` | number > 0 | Jumpers only | Zero-ohm jumper: the printed maximum continuous current, A. Required on a jumper, not allowed on any other resistor. |
+| `ratedCurrentTemperature` | number | No | Zero-ohm jumper: reference temperature of `ratedCurrent`, °C. |
+
+**Zero-ohm jumpers (2026-12-02).** A jumper is `resistance.nominal: 0`. Its datasheet prints a maximum resistance and a rated
+current instead of a tolerance and a power rating, so for a jumper `tolerance` and `powerRating` are not required and
+`maximumResistance` + `ratedCurrent` are. Every other resistor is unchanged and may not use the jumper fields.
 
 ---
 

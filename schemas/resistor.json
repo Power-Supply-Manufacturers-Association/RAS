@@ -330,13 +330,62 @@
                 "noiseIndex": {
                     "description": "Current noise index, in dB.",
                     "type": "number"
+                },
+                "maximumResistance": {
+                    "description": "Zero-ohm jumpers only (resistance.nominal 0): the printed upper bound of the jumper's resistance, in Ohms (Vishay CRCW: R_max 20 mOhm). A jumper has no tolerance; this replaces it.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedCurrent": {
+                    "description": "Zero-ohm jumpers only: the printed maximum continuous current, in A (Vishay CRCW0805 jumper: 2.0 A at 70 C). A jumper's datasheet rates current, not power.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedCurrentTemperature": {
+                    "description": "Zero-ohm jumpers only: the reference temperature of ratedCurrent, in Celsius.",
+                    "type": "number"
                 }
             },
             "required": [
-                "resistance",
-                "tolerance",
-                "powerRating"
-            ]
+                "resistance"
+            ],
+            "if": {
+                "description": "A zero-ohm jumper: resistance.nominal is 0.",
+                "required": [
+                    "resistance"
+                ],
+                "properties": {
+                    "resistance": {
+                        "required": [
+                            "nominal"
+                        ],
+                        "properties": {
+                            "nominal": {
+                                "const": 0
+                            }
+                        }
+                    }
+                }
+            },
+            "then": {
+                "required": [
+                    "maximumResistance",
+                    "ratedCurrent"
+                ]
+            },
+            "else": {
+                "required": [
+                    "tolerance",
+                    "powerRating"
+                ],
+                "not": {
+                    "anyOf": [
+                        { "required": [ "maximumResistance" ] },
+                        { "required": [ "ratedCurrent" ] },
+                        { "required": [ "ratedCurrentTemperature" ] }
+                    ]
+                }
+            }
         },
         "modelParams": {
             "title": "resistorModelParams",
