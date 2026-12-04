@@ -170,6 +170,11 @@
                     "type": "number",
                     "minimum": 0
                 },
+                "energyAbsorption2ms": {
+                    "description": "Maximum single-pulse energy absorption for a 2 ms rectangular pulse, in J (TDK SIOV 'Wmax (2 ms)'). A different pulse from energyAbsorption (10/1000 µs): the two are not comparable and are stored side by side.",
+                    "type": "number",
+                    "minimum": 0
+                },
                 "capacitance": {
                     "description": "Typical capacitance at 1 kHz, in F.",
                     "type": "number",

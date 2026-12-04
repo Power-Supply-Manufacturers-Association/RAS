@@ -247,9 +247,12 @@ def test_varistor_required_electrical_fields(ras_validator, varistor_doc):
 
 
 def test_varistor_energy_absorption_optional(ras_validator, varistor_doc):
-    ok = copy.deepcopy(varistor_doc)
-    del ok["varistor"]["manufacturerInfo"]["datasheetInfo"]["electrical"]["energyAbsorption"]
-    assert_valid(ras_validator, ok)
+    # Since 2026-12-05 example 03 itself carries no energyAbsorption: TDK prints
+    # its energy only as Wmax (2 ms), stored in energyAbsorption2ms. The example
+    # is therefore the energy-less (10/1000 us) varistor this test guards.
+    el = varistor_doc["varistor"]["manufacturerInfo"]["datasheetInfo"]["electrical"]
+    assert "energyAbsorption" not in el
+    assert_valid(ras_validator, varistor_doc)
 
 
 def test_part_no_device_type_property(ras_validator, resistor_doc):
@@ -559,3 +562,86 @@ def test_jumper_fields_are_jumper_only(ras_validator, resistor_doc):
     el = resistor_doc["resistor"]["manufacturerInfo"]["datasheetInfo"]["electrical"]
     el["maximumResistance"] = 0.02
     assert_invalid(ras_validator, resistor_doc)
+
+
+# --- RAS proposal 2026-12-05 (Alf approved): TCR band centre, terminal power
+# reference, jumper overload current, varistor 2 ms energy ---
+
+def _resistor_electrical(doc):
+    return doc["resistor"]["manufacturerInfo"]["datasheetInfo"]["electrical"]
+
+
+def test_tcr_center_with_band_validates(ras_validator, resistor_doc):
+    # ROHM MCR100JZHFLR110: 400 +- 200 ppm/C
+    el = _resistor_electrical(resistor_doc)
+    el["temperatureCoefficientCenter"] = 400
+    el["temperatureCoefficient"] = 200
+    assert_valid(ras_validator, resistor_doc)
+
+
+def test_tcr_center_may_be_negative(ras_validator, resistor_doc):
+    _resistor_electrical(resistor_doc)["temperatureCoefficientCenter"] = -200
+    assert_valid(ras_validator, resistor_doc)
+
+
+def test_tcr_center_requires_band(ras_validator, resistor_doc):
+    el = _resistor_electrical(resistor_doc)
+    el["temperatureCoefficientCenter"] = 400
+    del el["temperatureCoefficient"]
+    assert_invalid(ras_validator, resistor_doc)
+
+
+@pytest.mark.parametrize("ref", ["ambient", "terminal"])
+def test_power_rating_temperature_reference_accepted(ras_validator, resistor_doc, ref):
+    _resistor_electrical(resistor_doc)["powerRatingTemperatureReference"] = ref
+    assert_valid(ras_validator, resistor_doc)
+
+
+@pytest.mark.parametrize("ref", ["case", "Terminal", "hotspot", ""])
+def test_power_rating_temperature_reference_unknown_rejected(ras_validator, resistor_doc, ref):
+    _resistor_electrical(resistor_doc)["powerRatingTemperatureReference"] = ref
+    msgs = [e.message for e in ras_validator.iter_errors(resistor_doc)]
+    assert any("is not one of" in m for m in msgs), msgs
+
+
+def test_power_rating_temperature_reference_requires_temperature(ras_validator, resistor_doc):
+    el = _resistor_electrical(resistor_doc)
+    el["powerRatingTemperatureReference"] = "terminal"
+    del el["powerRatingTemperature"]
+    assert_invalid(ras_validator, resistor_doc)
+
+
+def test_jumper_overload_current_validates(ras_validator, resistor_doc):
+    # Panasonic ERJ-3GEY0R00V: 1 A rated, 2 A maximum overload
+    doc, el = _jumper(resistor_doc)
+    el["ratedCurrent"] = 1.0
+    el["maximumOverloadCurrent"] = 2.0
+    assert_valid(ras_validator, doc)
+
+
+def test_overload_current_is_jumper_only(ras_validator, resistor_doc):
+    _resistor_electrical(resistor_doc)["maximumOverloadCurrent"] = 2.0
+    assert_invalid(ras_validator, resistor_doc)
+
+
+@pytest.mark.parametrize("v", [0, -1.0])
+def test_jumper_overload_current_must_be_positive(ras_validator, resistor_doc, v):
+    doc, el = _jumper(resistor_doc)
+    el["maximumOverloadCurrent"] = v
+    assert_invalid(ras_validator, doc)
+
+
+def test_varistor_energy_2ms_validates(ras_validator, varistor_doc):
+    assert _varistor_electrical(varistor_doc)["energyAbsorption2ms"] == 110
+    assert_valid(ras_validator, varistor_doc)
+
+
+def test_varistor_energy_2ms_beside_10_1000(ras_validator, varistor_doc):
+    # The two pulses are stored side by side; neither replaces the other.
+    _varistor_electrical(varistor_doc)["energyAbsorption"] = 80
+    assert_valid(ras_validator, varistor_doc)
+
+
+def test_varistor_energy_2ms_negative_rejected(ras_validator, varistor_doc):
+    _varistor_electrical(varistor_doc)["energyAbsorption2ms"] = -1.0
+    assert_invalid(ras_validator, varistor_doc)

@@ -300,7 +300,11 @@
                     "minimum": 0
                 },
                 "temperatureCoefficient": {
-                    "description": "Temperature coefficient of resistance, in ppm/K.",
+                    "description": "Temperature coefficient of resistance, in ppm/K: the half-width of the printed band (the +- part; '+-100' = 100). The part's TCR is temperatureCoefficientCenter +- temperatureCoefficient; without a centre the band is centred on zero, as the stored rows assume.",
+                    "type": "number"
+                },
+                "temperatureCoefficientCenter": {
+                    "description": "Centre of the printed TCR band, in ppm/K, signed (ROHM MCR '400 +- 200' = 400, with temperatureCoefficient 200; an asymmetric '+600 / -200' = centre 200, band 400). Requires temperatureCoefficient.",
                     "type": "number"
                 },
                 "powerRating": {
@@ -311,6 +315,11 @@
                 "powerRatingTemperature": {
                     "description": "Reference temperature for the power rating, in Celsius.",
                     "type": "number"
+                },
+                "powerRatingTemperatureReference": {
+                    "description": "What powerRatingTemperature and factors.powerDerating.temperature are measured at: 'ambient' = the air around the part; 'terminal' = the part's terminal (Susumu KRL: 3 W at a 100 C terminal). Absent = the sheet does not say. Requires powerRatingTemperature.",
+                    "type": "string",
+                    "enum": [ "ambient", "terminal" ]
                 },
                 "maxVoltage": {
                     "description": "Maximum continuous working voltage, in V.",
@@ -344,7 +353,16 @@
                 "ratedCurrentTemperature": {
                     "description": "Zero-ohm jumpers only: the reference temperature of ratedCurrent, in Celsius.",
                     "type": "number"
+                },
+                "maximumOverloadCurrent": {
+                    "description": "Zero-ohm jumpers only: the printed maximum overload current, in A (Panasonic ERJ-3GEY0R00V: 1 A rated, 2 A maximum overload). Optional.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
                 }
+            },
+            "dependentRequired": {
+                "temperatureCoefficientCenter": [ "temperatureCoefficient" ],
+                "powerRatingTemperatureReference": [ "powerRatingTemperature" ]
             },
             "required": [
                 "resistance"
@@ -382,7 +400,8 @@
                     "anyOf": [
                         { "required": [ "maximumResistance" ] },
                         { "required": [ "ratedCurrent" ] },
-                        { "required": [ "ratedCurrentTemperature" ] }
+                        { "required": [ "ratedCurrentTemperature" ] },
+                        { "required": [ "maximumOverloadCurrent" ] }
                     ]
                 }
             }

@@ -374,7 +374,6 @@ An EPCOS / TDK B72214 (S14K275) 275 Vrms metal-oxide disc varistor for 230 Vac m
             "voltageType": "ac",
             "maximumClampingVoltage": 710,
             "minimumPeakSurgeCurrent": 6000,
-            "minimumEnergyAbsorption": 80,
             "role": "surgeProtection",
             "allowedTechnologies": ["metalOxide"]
         }
@@ -396,23 +395,21 @@ An EPCOS / TDK B72214 (S14K275) 275 Vrms metal-oxide disc varistor for 230 Vac m
                     "maxContinuousAcVoltage": 275,
                     "maxContinuousDcVoltage": 350,
                     "clampingVoltage": 710,
-                    "clampingCurrent": 100,
+                    "clampingCurrent": 50,
                     "peakSurgeCurrent": 6000,
                     "surgeWaveform": "8/20",
-                    "energyAbsorption": 110,
-                    "capacitance": 3.2e-10,
-                    "leakageCurrent": 5e-05,
-                    "nonlinearityCoefficient": 35
+                    "energyAbsorption2ms": 110,
+                    "capacitance": 4.4e-10
                 },
                 "thermal": {
-                    "operatingTemperature": {"minimum": -40, "maximum": 85}
+                    "operatingTemperature": {"minimum": -40, "maximum": 105}
                 },
                 "mechanical": {
                     "assemblyType": "tht",
                     "case": "S14",
                     "shapeType": "Disc",
                     "diameter": {"nominal": 0.014},
-                    "height": {"nominal": 0.0042}
+                    "height": {"maximum": 0.0185}
                 }
             }
         },
@@ -434,8 +431,9 @@ An EPCOS / TDK B72214 (S14K275) 275 Vrms metal-oxide disc varistor for 230 Vac m
 
 Key points:
 - The varistor electrical trio **varistorVoltage / clampingVoltage / peakSurgeCurrent** is required
-- `energyAbsorption` is optional -- multilayer chip varistors publish no Joule rating
-- The varistor design-requirements branch requires `ratedContinuousVoltage` plus at least one of `minimumEnergyAbsorption` / `minimumPeakSurgeCurrent`
+- `energyAbsorption` (10/1000 µs) is optional -- multilayer chip varistors publish no Joule rating. TDK SIOV prints its energy as `Wmax (2 ms)` (S14K275E2: 110 J), a different pulse, so it goes in `energyAbsorption2ms` (2026-12-05)
+- The varistor design-requirements branch requires `ratedContinuousVoltage` plus at least one of `minimumEnergyAbsorption` / `minimumPeakSurgeCurrent`. This example states only `minimumPeakSurgeCurrent`: `minimumEnergyAbsorption` names no pulse and reads against the part's `energyAbsorption` (10/1000 µs), which TDK does not print, and a requirement is never compared against `energyAbsorption2ms`
+- Values from TDK SIOV AdvanceD (January 2018): maximum ratings p.5 (S14K275E2: 275/350 V, 6000 A 8/20 µs, Wmax (2 ms) 110 J), characteristics p.6 (430 V ±10 %, vc,max 710 V at ic 50 A, Ctyp 440 pF at 1 kHz), general data p.2 (operating −40 … +105 °C), weight table p.9 (nominal diameter 14 mm), dimensions p.10 (hmax 18.5 mm)
 - Commercial data (cost, stock, MOQ) lives in `distributorsInfo`, not inside `datasheetInfo`
 
 ### Example 4: NTC Inrush Current Limiter (`examples/04_thermistor_sl22.json`)
@@ -514,7 +512,7 @@ All values use SI base units:
 | Power | Watts | `0.1` = 100 mW |
 | Voltage | Volts | `75` = 75 V |
 | Energy | Joules | `110` = 110 J |
-| Capacitance | Farads | `3.2e-10` = 320 pF |
+| Capacitance | Farads | `4.4e-10` = 440 pF |
 | Temperature | Celsius | `70` = 70 C |
 | Dimensions | Meters | `0.0016` = 1.6 mm |
 | Rotary travel | **Degrees** | `300` = 300 deg -- the one documented unit exception (`potentiometer.mechanical.actuation` `rotary` branch); the `linear` branch uses metres |

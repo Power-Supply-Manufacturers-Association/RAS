@@ -193,9 +193,11 @@ Electrical characteristics of the resistor. **Required: `resistance`, `tolerance
 |-------|------|----------|-------------|
 | `resistance` | [dimensionWithTolerance](#dimensionwithtolerance) | Yes | Nominal resistance in Ohms. Typically only `nominal` is specified, since the separate `tolerance` field captures the percentage. |
 | `tolerance` | number ≥ 0 | Yes, except jumpers | Resistance tolerance as a fraction. `0.01` = 1%, `0.001` = 0.1%. Not required on a zero-ohm jumper. |
-| `temperatureCoefficient` | number | No | Temperature coefficient of resistance (TCR) in ppm/K. Typical values: thin film 5-50, thick film 100-200, foil <1. |
+| `temperatureCoefficient` | number | No | Temperature coefficient of resistance (TCR) in ppm/K: the half-width of the printed band (`±100` = 100). Typical values: thin film 5-50, thick film 100-200, foil <1. |
+| `temperatureCoefficientCenter` | number | No | Centre of the printed TCR band, ppm/K, signed (2026-12-05). The part's TCR is `temperatureCoefficientCenter ± temperatureCoefficient` (ROHM MCR `400 ± 200` = centre 400, band 200; an asymmetric `+600 / −200` = centre 200, band 400). Requires `temperatureCoefficient`. Absent = the band is centred on zero, as the stored rows assume. |
 | `powerRating` | number ≥ 0 | Yes | Maximum continuous power dissipation in Watts at the reference temperature. |
 | `powerRatingTemperature` | number | No | Reference temperature (in Celsius) at which `powerRating` applies. Typically 70 C for SMD resistors. Above this temperature, the power must be derated per the `factors` section. |
+| `powerRatingTemperatureReference` | string enum | No | What `powerRatingTemperature` and `factors.powerDerating` temperatures are measured at (2026-12-05): `ambient` or `terminal` (Susumu KRL: 3 W at a 100 °C terminal). Absent = the sheet does not say. Requires `powerRatingTemperature`. |
 | `maxVoltage` | number ≥ 0 | No | Maximum continuous working voltage in Volts. For high-resistance values, this may limit power before the wattage rating does (P = V^2/R). |
 | `maxOverloadVoltage` | number ≥ 0 | No | Maximum overload voltage in Volts (short-duration stress test per IEC 60115). |
 | `insulationResistance` | number ≥ 0 | No | Insulation resistance in Ohms (typically > 1 GOhm). |
@@ -203,6 +205,7 @@ Electrical characteristics of the resistor. **Required: `resistance`, `tolerance
 | `maximumResistance` | number > 0 | Jumpers only | Zero-ohm jumper (`resistance.nominal` 0): the printed upper bound of its resistance, Ω (Vishay CRCW: 20 mΩ; YAGEO: < 50 mΩ). Required on a jumper, not allowed on any other resistor. |
 | `ratedCurrent` | number > 0 | Jumpers only | Zero-ohm jumper: the printed maximum continuous current, A. Required on a jumper, not allowed on any other resistor. |
 | `ratedCurrentTemperature` | number | No | Zero-ohm jumper: reference temperature of `ratedCurrent`, °C. |
+| `maximumOverloadCurrent` | number > 0 | No, jumpers only | Zero-ohm jumper: the printed maximum overload current, A (Panasonic ERJ-3GEY0R00V: 1 A rated, 2 A overload) (2026-12-05). Not allowed on any other resistor. |
 
 **Zero-ohm jumpers (2026-12-02).** A jumper is `resistance.nominal: 0`. Its datasheet prints a maximum resistance and a rated
 current instead of a tolerance and a power rating, so for a jumper `tolerance` and `powerRating` are not required and
@@ -328,6 +331,7 @@ Describes a varistor / MOV (Metal Oxide Varistor). Same outer shape as `resistor
 | `clampingCurrent` | number ≥ 0 | No | A | Test current at which the clamping voltage is specified |
 | `surgeWaveform` | string enum ([PEAS `surgeWaveform`](https://psma.com/peas/utils.json#/$defs/surgeWaveform)) | No | — | Impulse the `peakSurgeCurrent` rating is stated at: one of `8/20`, `10/1000`, `10/350`, `2/10`, `5/320`, `10/700`, `10/560`, `9/720`, `10/160`, `TLP 100 ns` (each label's wave and standard are listed in PEAS `docs/architecture.md`). Free strings such as `8x20` are rejected. Absent = not stated (no default). |
 | `energyAbsorption` | number ≥ 0 | No | J | Maximum single-pulse energy absorption (10/1000 µs waveform). A power-/disc-MOV rating; **multilayer chip varistors** (e.g. TDK AVR) are specified by `peakSurgeCurrent` + `clampingVoltage` instead and typically publish no Joule rating — for those parts this field is absent. |
+| `energyAbsorption2ms` | number ≥ 0 | No | J | Maximum single-pulse energy absorption for a 2 ms rectangular pulse (TDK SIOV `Wmax (2 ms)`) (2026-12-05). A different pulse from `energyAbsorption`; the two are stored side by side and are not comparable. |
 | `capacitance` | number ≥ 0 | No | F | Typical capacitance at 1 kHz |
 | `leakageCurrent` | number ≥ 0 | No | A | DC leakage current at the maximum continuous voltage |
 | `nonlinearityCoefficient` | number > 0 | No | — | Non-linearity exponent α (V = k * I^(1/α)) in the conduction region |
