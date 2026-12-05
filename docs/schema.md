@@ -128,6 +128,7 @@ Describes a fixed resistor. Closed object with three optional properties, constr
 | `status` | string (enum) | No | `production`, `prototype`, `nrnd`, `obsolete`, `preview` |
 | `description` | string | No | Description of the part per its manufacturer |
 | `orderCode` | string | No | Manufacturer order code |
+| `orderableCodes` | array of [orderableCode](../../PEAS/docs/architecture.md#orderable-codes-proposal-2026-12-05-not-landed) | No | Every orderable code the manufacturer prints for this part besides `reference` (`{code*, packing, quantity, package, status}`) |
 | `datasheetUrl` | string (uri) | No | URL to manufacturer datasheet |
 | `family` | string | No | Manufacturer product family / product-line name |
 | `spiceModel` | object | No | SPICE simulation model |
