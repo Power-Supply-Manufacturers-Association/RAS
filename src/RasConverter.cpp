@@ -15,30 +15,40 @@ using nlohmann::json;
 
 namespace {
 
+// MKF_MODEL is a MAS-only origin. Same message as PEAS::reject_mkf_model, typed.
+void reject_mkf_model(const PEAS::Fidelity& fidelity) {
+    if (fidelity.origin == PEAS::Fidelity::Origin::MKF_MODEL)
+        throw RasConversionError(RasErrorReason::OriginNotSupported, {},
+                                 "RAS: MKF_MODEL origin is only valid for MAS (magnetic)");
+}
+
 // The chosen resistance value, per the fidelity origin.
 double resolve_resistance(const json& peas, const PEAS::Fidelity& fidelity) {
     using Origin = PEAS::Fidelity::Origin;
-    PEAS::reject_mkf_model(fidelity, "RAS");
+    reject_mkf_model(fidelity);
 
     if (fidelity.origin == Origin::REQUIREMENTS) {
         if (!peas.contains("inputs") || !peas.at("inputs").contains("designRequirements"))
-            throw std::runtime_error("RAS ideal: inputs.designRequirements missing");
+            throw RasConversionError(RasErrorReason::MissingField, {"inputs.designRequirements"},
+                                     "RAS ideal: inputs.designRequirements missing");
         auto dr = peas.at("inputs").at("designRequirements").get<DesignRequirements>();
         if (!dr.get_resistance())
-            throw std::runtime_error("RAS ideal: designRequirements.resistance missing");
+            throw RasConversionError(RasErrorReason::MissingField, {"inputs.designRequirements.resistance"},
+                                     "RAS ideal: designRequirements.resistance missing");
         return PEAS::resolve_dimensional_values(*dr.get_resistance());
     }
 
     // DATASHEET (real): physical electrical.resistance by default; stored modelParams.r only when
     // explicitly allowed.
     if (!peas.contains("resistor"))
-        throw std::runtime_error("RAS real: 'resistor' component missing from PEAS document");
+        throw RasConversionError(RasErrorReason::MissingField, {"resistor"},
+                                 "RAS real: 'resistor' component missing from PEAS document");
     auto resistor = peas.at("resistor").get<Resistor>();
     // manufacturerInfo is optional since the seed-friendly schema change (a pre-sourcing seed
     // carries no datasheet); a real/DATASHEET resistance cannot be resolved without it.
     const auto mfr = resistor.get_manufacturer_info();
     if (!mfr)
-        throw std::runtime_error("RAS real: 'resistor.manufacturerInfo' missing — a pre-sourcing "
+        throw RasConversionError(RasErrorReason::MissingField, {"manufacturerInfo"}, "RAS real: 'resistor.manufacturerInfo' missing — a pre-sourcing "
                                  "seed has no datasheet; source the part or use REQUIREMENTS fidelity");
     const auto& datasheet = mfr->get_datasheet_info();
 
@@ -51,7 +61,7 @@ double resolve_resistance(const json& peas, const PEAS::Fidelity& fidelity) {
     // block; a two-terminal leaf cannot pick an element on the caller's behalf.
     const auto& elec = datasheet.get_electrical();
     if (!elec)
-        throw std::runtime_error("RAS real: datasheetInfo has no package-level electrical (a network of differing "
+        throw RasConversionError(RasErrorReason::PerElementElectricalNotLowerable, {"datasheetInfo.electrical"}, "RAS real: datasheetInfo has no package-level electrical (a network of differing "
                                  "elements carries per-element electricals in elements[]); a resistor leaf needs "
                                  "one element's resistance");
     return PEAS::resolve_dimensional_values(elec->get_resistance());
@@ -81,7 +91,7 @@ json pin_port_net(const std::string& net, const std::string& comp,
 // (REQUIREMENTS). Absent block -> throw; nothing is defaulted.
 const json& value_block(const json& peas, const char* kind, const PEAS::Fidelity& fidelity) {
     using Origin = PEAS::Fidelity::Origin;
-    PEAS::reject_mkf_model(fidelity, "RAS");
+    reject_mkf_model(fidelity);
     if (fidelity.origin == Origin::REQUIREMENTS) {
         if (!peas.contains("inputs") || !peas.at("inputs").is_object()
             || !peas.at("inputs").contains("designRequirements"))

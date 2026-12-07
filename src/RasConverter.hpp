@@ -27,13 +27,16 @@
 
 namespace RAS {
 
-// Why a varistor / thermistor lowering refused a part. Callers decide on this enum, never on the message.
+// Why a RAS lowering (resistor, varistor, thermistor) refused a part. Callers decide on this enum, never on
+// the message.
 enum class RasErrorReason {
     MissingField,          // a value the model needs is not stated; fields() names it
     SeedNotRealizable,     // a pre-sourcing seed cannot state what the model needs (varistor exponent)
     NotRisingCharacteristic,  // the stated varistor points do not describe a rising I(V)
     AmbientRequired,       // a thermistor needs the operating point's ambient temperature
-    UnsupportedTechnology  // e.g. a PTC away from 25 degC (no B law describes it)
+    UnsupportedTechnology, // e.g. a PTC away from 25 degC (no B law describes it)
+    PerElementElectricalNotLowerable,  // a network described per element (elements[]), no package-level electrical
+    OriginNotSupported     // the fidelity origin does not apply to resistors (MKF_MODEL is MAS-only)
 };
 
 class RasConversionError : public std::runtime_error {
