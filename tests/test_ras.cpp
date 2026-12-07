@@ -14,10 +14,12 @@ using PEAS::Fidelity;
 #define CHECK_MSG(cond, ...) do { INFO(__VA_ARGS__); CHECK(cond); } while (0)
 
 // Pull the resistance value the CIAS converter would later read out of an emitted leaf.
+// The R atom is a PEAS requirements seed ({resistor:{}, inputs.designRequirements.resistance})
+// since e1b6a76 (2026-07-04).
 static double leaf_resistance(const json& leaf) {
     const auto& comp = leaf.at("components").at(0);
-    return comp.at("data").at("resistor").at("manufacturerInfo").at("datasheetInfo")
-               .at("electrical").at("resistance").at("nominal").get<double>();
+    return comp.at("data").at("inputs").at("designRequirements")
+               .at("resistance").at("nominal").get<double>();
 }
 
 TEST_CASE("RAS ras_to_cias", "[ras]") {
