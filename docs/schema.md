@@ -163,6 +163,9 @@ Basic part identification — an `allOf` extension of PEAS `datasheetInfoPartBas
 | `case` | string | No | Case or package code (e.g., `"0603"`, `"2512"`) |
 | `description` | string | No | Free-text part description as on the datasheet |
 | `matchcodeDescription` | string | No | Human-readable description of the part |
+| `qualification` | string | No | Qualification grade as the datasheet states it (e.g. `Industrial`, `Automotive (AEC-Q200)`). Absent = not stated; never inferred from a series name. |
+| `qualifiedReliability` | object | No | Failure-rate level the part is qualified to (e.g. MIL-PRF-55342): `specification` (required), `grade`, `failureRate` in 1/s, `distribution`, `confidenceLevel`. Defined in PEAS (`utils.json#/$defs/qualifiedReliability`). |
+| `terminalFinish` | string (enum) | No | Finish of the solderable terminations as the datasheet states it: `matteTin`, `tinLead`, `gold`, `palladiumSilver`, `silver`, `nickel`. Absent = not stated. Defined in PEAS (`utils.json#/$defs/terminalFinish`). |
 
 ### technology enum values
 

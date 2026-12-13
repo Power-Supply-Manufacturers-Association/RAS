@@ -264,6 +264,18 @@
                         "matchcodeDescription": {
                             "type": "string"
                         },
+                        "qualification": {
+                            "description": "Qualification grade as the datasheet states it (e.g. Industrial, Automotive (AEC-Q200)). Absent = not stated; never inferred from a series name.",
+                            "type": "string"
+                        },
+                        "qualifiedReliability": {
+                            "description": "Failure-rate level this part is qualified to (e.g. MIL-PRF-55342), part IDENTITY as on the capacitor part. Absent = not stated.",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/qualifiedReliability"
+                        },
+                        "terminalFinish": {
+                            "description": "Finish of the solderable terminations as the datasheet states it. Absent = not stated.",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/terminalFinish"
+                        },
                         "internalConnection": {
                             "description": "How the elements of a resistor network / array are wired to each other INSIDE the package, when the datasheet says so. 'isolated' = no internal connection, each element has its own two terminals (Panasonic 'Isolated Circuit', Bourns 'Isolated'); 'bussed' = one end of every element is tied to a common terminal (Panasonic 'Common Terminal Circuit', Bourns 'Bussed'); 'centerCommon' = every element tied to a common terminal at the centre of the package (Panasonic 'Center Common'); 'diagonalCommon' = elements tied to a common terminal at a diagonal corner pin (Panasonic 'Diagonal Common, Pin1' / 'Pin5'; which pin goes in mechanical.pinout). Omit when the datasheet does not state it, or when its circuit is none of these (e.g. dual-terminator networks): describe those through mechanical.pinout \u2014 do not infer the arrangement from the package or the part number. Only legal on a network (electrical.numberOfElements or elements[]).",
                             "type": "string",

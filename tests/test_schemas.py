@@ -645,3 +645,37 @@ def test_varistor_energy_2ms_beside_10_1000(ras_validator, varistor_doc):
 def test_varistor_energy_2ms_negative_rejected(ras_validator, varistor_doc):
     _varistor_electrical(varistor_doc)["energyAbsorption2ms"] = -1.0
     assert_invalid(ras_validator, varistor_doc)
+
+
+# ---------------------------------------------------------------------------
+# part.qualification, part.terminalFinish, part.qualifiedReliability (approved 2026-12-13)
+# ---------------------------------------------------------------------------
+
+def _part(doc):
+    return doc["resistor"]["manufacturerInfo"]["datasheetInfo"]["part"]
+
+
+def test_part_qualification_is_a_string(ras_validator, resistor_doc):
+    _part(resistor_doc)["qualification"] = "Automotive (AEC-Q200)"
+    assert_valid(ras_validator, resistor_doc)
+    _part(resistor_doc)["qualification"] = True
+    assert_invalid(ras_validator, resistor_doc)
+
+
+@pytest.mark.parametrize("value", ["matteTin", "tinLead", "gold", "palladiumSilver", "silver", "nickel"])
+def test_part_terminal_finish_accepted(ras_validator, resistor_doc, value):
+    _part(resistor_doc)["terminalFinish"] = value
+    assert_valid(ras_validator, resistor_doc)
+
+
+@pytest.mark.parametrize("bad", ["SnPb", "tin", None])
+def test_part_terminal_finish_other_rejected(ras_validator, resistor_doc, bad):
+    _part(resistor_doc)["terminalFinish"] = bad
+    assert_invalid(ras_validator, resistor_doc)
+
+
+def test_part_qualified_reliability(ras_validator, resistor_doc):
+    _part(resistor_doc)["qualifiedReliability"] = {"specification": "MIL-PRF-55342", "grade": "R"}
+    assert_valid(ras_validator, resistor_doc)
+    del _part(resistor_doc)["qualifiedReliability"]["specification"]
+    assert_invalid(ras_validator, resistor_doc)
