@@ -662,13 +662,13 @@ def test_part_qualification_is_a_string(ras_validator, resistor_doc):
     assert_invalid(ras_validator, resistor_doc)
 
 
-@pytest.mark.parametrize("value", ["matteTin", "tinLead", "gold", "palladiumSilver", "silver", "nickel"])
+@pytest.mark.parametrize("value", ["matteTin", "tin", "leadFreeTinAlloy", "tinLead", "gold", "palladiumSilver", "silver", "nickel"])
 def test_part_terminal_finish_accepted(ras_validator, resistor_doc, value):
     _part(resistor_doc)["terminalFinish"] = value
     assert_valid(ras_validator, resistor_doc)
 
 
-@pytest.mark.parametrize("bad", ["SnPb", "tin", None])
+@pytest.mark.parametrize("bad", ["SnPb", "Tin", None])
 def test_part_terminal_finish_other_rejected(ras_validator, resistor_doc, bad):
     _part(resistor_doc)["terminalFinish"] = bad
     assert_invalid(ras_validator, resistor_doc)
