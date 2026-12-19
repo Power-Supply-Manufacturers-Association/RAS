@@ -317,6 +317,7 @@ Describes a varistor / MOV (Metal Oxide Varistor). Same outer shape as `resistor
 | Value | Description |
 |-------|-------------|
 | `metalOxide` | ZnO disc MOV — AC-line and DC-bus surge protection |
+| `metalOxideWithGasTube` | ZnO MOV in series with a gas discharge tube in one part, as stated by the datasheet (no leakage current below the spark-over voltage). Absent or `metalOxide` = not stated as a hybrid; never inferred from the part number or series |
 | `siliconCarbide` | SiC varistor (legacy / high-energy) |
 | `multiLayer` | Multilayer chip varistor (MLV) — board-level ESD/transient protection |
 | `polymer` | Polymer ESD suppressor |

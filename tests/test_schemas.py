@@ -679,3 +679,14 @@ def test_part_qualified_reliability(ras_validator, resistor_doc):
     assert_valid(ras_validator, resistor_doc)
     del _part(resistor_doc)["qualifiedReliability"]["specification"]
     assert_invalid(ras_validator, resistor_doc)
+
+
+def test_varistor_metal_oxide_with_gas_tube_accepted(ras_validator, varistor_doc):
+    varistor_doc["varistor"]["manufacturerInfo"]["datasheetInfo"]["part"]["technology"] = "metalOxideWithGasTube"
+    assert_valid(ras_validator, varistor_doc)
+
+
+@pytest.mark.parametrize("value", ["metalOxideGasTube", "gasTube", 1, None])
+def test_varistor_gas_tube_wrong_value_rejected(ras_validator, varistor_doc, value):
+    varistor_doc["varistor"]["manufacturerInfo"]["datasheetInfo"]["part"]["technology"] = value
+    assert_invalid(ras_validator, varistor_doc)
