@@ -167,13 +167,7 @@
                             "description": "Subset of varistor technologies acceptable for this design.",
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "metalOxide",
-                                    "siliconCarbide",
-                                    "multiLayer",
-                                    "polymer"
-                                ]
+                                "$ref": "https://psma.com/ras/varistor.json#/$defs/technology"
                             },
                             "minItems": 1,
                             "uniqueItems": true

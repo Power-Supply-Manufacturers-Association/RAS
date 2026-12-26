@@ -63,6 +63,18 @@
         }
     },
     "$defs": {
+        "technology": {
+            "title": "varistorTechnology",
+            "description": "Varistor technology. Referenced by part.technology and by the design-requirements side (inputs/designRequirements.json allowedTechnologies), so the two cannot differ. 'metalOxide': zinc-oxide disc varistor (MOV). 'metalOxideWithGasTube': MOV in series with a gas discharge tube in one part. 'siliconCarbide'. 'multiLayer': multilayer chip varistor. 'polymer': polymer ESD suppressor.",
+            "type": "string",
+            "enum": [
+                "metalOxide",
+                "metalOxideWithGasTube",
+                "siliconCarbide",
+                "multiLayer",
+                "polymer"
+            ]
+        },
         "datasheetInfo": {
             "title": "varistorDatasheetInfo",
             "description": "All information extracted from the varistor datasheet.",
@@ -110,14 +122,7 @@
                         "case": {},
                         "description": {},
                         "technology": {
-                            "type": "string",
-                            "enum": [
-                                "metalOxide",
-                                "metalOxideWithGasTube",
-                                "siliconCarbide",
-                                "multiLayer",
-                                "polymer"
-                            ]
+                            "$ref": "#/$defs/technology"
                         },
                         "matchcodeDescription": {
                             "type": "string"

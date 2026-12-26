@@ -58,7 +58,7 @@ The resistor `technology` field is a closed 13-value enum (`schemas/resistor.jso
 | **currentSenseShunt** | Current sensing, power metering | Very low resistance (mOhm range), 4-terminal Kelvin |
 | **melf** | Precision/pulse SMD (cylindrical) | Metal-film performance in SMD form, good pulse handling |
 
-Varistors have their own 4-value technology enum (`schemas/varistor.json`): `metalOxide` (disc MOVs), `siliconCarbide`, `multiLayer` (chip MLVs), `polymer`.
+Varistors have their own 5-value technology enum (`schemas/varistor.json#/$defs/technology`): `metalOxide` (disc MOVs), `metalOxideWithGasTube` (MOV in series with a gas discharge tube in one part), `siliconCarbide`, `multiLayer` (chip MLVs), `polymer`.
 
 Thermistors have a 2-value technology enum (`schemas/thermistor.json#/$defs/technology`): `ntc` (temperature sensing/compensation, inrush current limiting), `ptc` (ceramic switching PTC — overtemperature sensing, self-regulating heating). **Scope note**: resettable polymer PTC fuses (PPTC / "polyfuse") are protection parts, NOT thermistors, and are out of RAS scope.
 

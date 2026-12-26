@@ -690,3 +690,28 @@ def test_varistor_metal_oxide_with_gas_tube_accepted(ras_validator, varistor_doc
 def test_varistor_gas_tube_wrong_value_rejected(ras_validator, varistor_doc, value):
     varistor_doc["varistor"]["manufacturerInfo"]["datasheetInfo"]["part"]["technology"] = value
     assert_invalid(ras_validator, varistor_doc)
+
+
+# ---------------------------------------------------------------------------
+# schemaVersion on the root; one varistor technology list for both sides
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("value,ok", [("1.0.0", True), ("2.1.0-rc.1", True), ("1.0", False), ("v1.0.0", False), (1, False)])
+def test_schema_version_on_the_root(ras_validator, resistor_doc, value, ok):
+    resistor_doc["schemaVersion"] = value
+    (assert_valid if ok else assert_invalid)(ras_validator, resistor_doc)
+
+
+def test_design_requirements_varistor_allows_gas_tube_hybrid(ras_validator, varistor_doc):
+    varistor_doc["inputs"]["designRequirements"]["allowedTechnologies"] = ["metalOxideWithGasTube"]
+    assert_valid(ras_validator, varistor_doc)
+    varistor_doc["inputs"]["designRequirements"]["allowedTechnologies"] = ["gasTube"]
+    assert_invalid(ras_validator, varistor_doc)
+
+
+def test_varistor_technology_is_one_named_def():
+    varistor = _load(SCHEMA_DIR / "varistor.json")
+    assert varistor["$defs"]["part"]["allOf"][1]["properties"]["technology"] == {"$ref": "#/$defs/technology"}
+    dr = _load(SCHEMA_DIR / "inputs" / "designRequirements.json")
+    items = dr["allOf"][1]["oneOf"][1]["properties"]["allowedTechnologies"]["items"]
+    assert items == {"$ref": "https://psma.com/ras/varistor.json#/$defs/technology"}

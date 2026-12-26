@@ -10,6 +10,7 @@ The root document wraps exactly one component with its design context. The field
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
+| `schemaVersion` | string (SemVer) | No | Release of the RAS schemas the document conforms to (PEAS `utils.json#/$defs/schemaVersion`). Absent = the latest |
 | `inputs` | [inputs](#inputs-inputsjson) | Yes | Design requirements and operating points for this component |
 | `resistor` | [resistor](#resistorjson) | Exactly one of the four | Fixed resistor component data |
 | `varistor` | [varistor](#varistorjson) | Exactly one of the four | Varistor / MOV component data |
@@ -312,7 +313,7 @@ Describes a varistor / MOV (Metal Oxide Varistor). Same outer shape as `resistor
 
 ### varistor part
 
-**Required: `partNumber`, `technology`.** Same fields as the resistor part (`series`, `case`, `description`, `matchcodeDescription`), with the varistor technology enum:
+**Required: `partNumber`, `technology`.** Same fields as the resistor part (`series`, `case`, `description`, `matchcodeDescription`), with the varistor technology enum (a named `$def`, `varistor.json#/$defs/technology`, which requirement-side `allowedTechnologies` `$ref`s):
 
 | Value | Description |
 |-------|-------------|
