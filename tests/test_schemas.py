@@ -754,3 +754,19 @@ def test_every_ras_type_is_sealed(request, ras_validator, fixture, device, block
     assert_valid(ras_validator, doc)
     target["notAField"] = 1
     assert_invalid(ras_validator, doc)
+
+
+# --- part.aecQualification, inherited from the PEAS part base ---
+
+AEC_CASES = [({"standard": "Q200"}, True), ({"standard": "Q200", "grade": 1}, True), ({"grade": 1}, False),
+             ({"standard": "AEC-Q200"}, False), ({"standard": "Q200", "grade": 5}, False),
+             ({"standard": "Q200", "note": "x"}, False), ("AEC-Q200", False)]
+
+
+@pytest.mark.parametrize("fixture,device", [("resistor_doc", "resistor"), ("varistor_doc", "varistor"),
+                                            ("thermistor_doc", "thermistor"), ("potentiometer_doc", "potentiometer")])
+@pytest.mark.parametrize("value,ok", AEC_CASES)
+def test_part_aec_qualification(request, ras_validator, fixture, device, value, ok):
+    doc = request.getfixturevalue(fixture)
+    doc[device]["manufacturerInfo"]["datasheetInfo"]["part"]["aecQualification"] = value
+    (assert_valid if ok else assert_invalid)(ras_validator, doc)

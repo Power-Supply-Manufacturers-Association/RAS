@@ -241,7 +241,7 @@
                             "type": "string"
                         },
                         "qualification": {
-                            "description": "Qualification grade as the datasheet states it (e.g. Industrial, Automotive (AEC-Q200)). Absent = not stated; never inferred from a series name.",
+                            "description": "Qualification grade as the datasheet states it (e.g. Industrial, Automotive (AEC-Q200)). Absent = not stated; never inferred from a series name. The AEC standard and grade as fixed values go in `aecQualification`.",
                             "type": "string"
                         },
                         "qualifiedReliability": {

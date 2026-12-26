@@ -164,6 +164,7 @@ Basic part identification — an `allOf` extension of PEAS `datasheetInfoPartBas
 | `case` | string | No | Case or package code (e.g., `"0603"`, `"2512"`) |
 | `description` | string | No | Free-text part description as on the datasheet |
 | `matchcodeDescription` | string | No | Human-readable description of the part |
+| `aecQualification` | object | No | `{standard*, grade}`: AEC-Q standard (`Q100`..`Q104`, `Q200`) and, when printed, its grade 0 to 4. "Qualified" and "compliant" both mean the standard. Absent = not stated. Inherited from PEAS (`utils.json#/$defs/aecQualification`). |
 | `qualification` | string | No | Qualification grade as the datasheet states it (e.g. `Industrial`, `Automotive (AEC-Q200)`). Absent = not stated; never inferred from a series name. |
 | `qualifiedReliability` | object | No | Failure-rate level the part is qualified to (e.g. MIL-PRF-55342): `specification` (required), `grade`, `failureRate` in 1/s, `distribution`, `confidenceLevel`. Defined in PEAS (`utils.json#/$defs/qualifiedReliability`). |
 | `terminalFinish` | string (enum) | No | Finish of the solderable terminations as the datasheet states it: `matteTin`, `tin` (matte not stated), `leadFreeTinAlloy`, `tinLead`, `gold`, `palladiumSilver`, `silver`, `nickel`. Absent = not stated. Defined in PEAS (`utils.json#/$defs/terminalFinish`). |
@@ -314,7 +315,7 @@ Describes a varistor / MOV (Metal Oxide Varistor). Same outer shape as `resistor
 
 ### varistor part
 
-**Required: `partNumber`, `technology`.** Same fields as the resistor part (`series`, `case`, `description`, `matchcodeDescription`), with the varistor technology enum (a named `$def`, `varistor.json#/$defs/technology`, which requirement-side `allowedTechnologies` `$ref`s):
+**Required: `partNumber`, `technology`.** Same fields as the resistor part (`series`, `case`, `description`, `aecQualification`, `matchcodeDescription`), with the varistor technology enum (a named `$def`, `varistor.json#/$defs/technology`, which requirement-side `allowedTechnologies` `$ref`s):
 
 | Value | Description |
 |-------|-------------|
@@ -363,7 +364,7 @@ Describes a thermistor (NTC or PTC) — a temperature-dependent resistor for inr
 
 ### thermistor part
 
-**Required: `partNumber`, `technology`.** Same fields as the resistor part (`series`, `case`, `description`, `matchcodeDescription`), with the thermistor technology enum (a named `$def`, `thermistor.json#/$defs/technology`, so requirement-side `allowedTechnologies` can `$ref` it):
+**Required: `partNumber`, `technology`.** Same fields as the resistor part (`series`, `case`, `description`, `aecQualification`, `matchcodeDescription`), with the thermistor technology enum (a named `$def`, `thermistor.json#/$defs/technology`, so requirement-side `allowedTechnologies` can `$ref` it):
 
 | Value | Description |
 |-------|-------------|
@@ -429,7 +430,7 @@ All SI, with **one documented exception**: `actuation.mechanicalTravel` and `act
 
 ### potentiometer part
 
-**Required: `partNumber` (from the PEAS base), `technology`.** Composed as `allOf [ PEAS datasheetInfoPartBase, extension ]` sealed with top-level `unevaluatedProperties: false`, so `partNumber` / `series` / `case` / `description` are inherited rather than re-declared.
+**Required: `partNumber` (from the PEAS base), `technology`.** Composed as `allOf [ PEAS datasheetInfoPartBase, extension ]` sealed with top-level `unevaluatedProperties: false`, so `partNumber` / `series` / `case` / `description` / `aecQualification` are inherited rather than re-declared.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
