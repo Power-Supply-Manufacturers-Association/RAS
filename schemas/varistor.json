@@ -100,6 +100,10 @@
                         "technology": {
                             "$ref": "#/$defs/technology"
                         },
+                        "integratedThermalDisconnect": {
+                            "description": "True when the manufacturer states that the varistor has an integrated thermal disconnect: a thermally activated element in the same body that opens the varistor from the line when it overheats at end of life (a 'thermally protected' varistor). The manufacturer's own series title ('MOV - Thermally protected') counts as the statement; a part number never does. False when the manufacturer states the part has none. Absent = not stated. A monitor (indicator) lead, where present, is described in mechanical.pinout.",
+                            "type": "boolean"
+                        },
                         "matchcodeDescription": {
                             "type": "string"
                         }

@@ -770,3 +770,16 @@ def test_part_aec_qualification(request, ras_validator, fixture, device, value, 
     doc = request.getfixturevalue(fixture)
     doc[device]["manufacturerInfo"]["datasheetInfo"]["part"]["aecQualification"] = value
     (assert_valid if ok else assert_invalid)(ras_validator, doc)
+
+
+# --- varistor part.integratedThermalDisconnect ---
+
+@pytest.mark.parametrize("value,ok", [(True, True), (False, True), ("yes", False), (1, False), (None, False)])
+def test_varistor_integrated_thermal_disconnect(ras_validator, varistor_doc, value, ok):
+    varistor_doc["varistor"]["manufacturerInfo"]["datasheetInfo"]["part"]["integratedThermalDisconnect"] = value
+    (assert_valid if ok else assert_invalid)(ras_validator, varistor_doc)
+
+
+def test_integrated_thermal_disconnect_is_varistor_only(ras_validator, thermistor_doc):
+    thermistor_doc["thermistor"]["manufacturerInfo"]["datasheetInfo"]["part"]["integratedThermalDisconnect"] = True
+    assert_invalid(ras_validator, thermistor_doc)

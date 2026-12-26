@@ -325,6 +325,12 @@ Describes a varistor / MOV (Metal Oxide Varistor). Same outer shape as `resistor
 | `multiLayer` | Multilayer chip varistor (MLV) — board-level ESD/transient protection |
 | `polymer` | Polymer ESD suppressor |
 
+One field of its own:
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `integratedThermalDisconnect` | boolean | No | `true` when the manufacturer states a thermal disconnect in the same body, which opens the varistor from the line when it overheats at end of life ("thermally protected"). The manufacturer's own series title counts as the statement, a part number never does. `false` when the part is stated to have none. Absent = not stated. A monitor lead goes in `mechanical.pinout` |
+
 ### varistor electrical
 
 **Required: `varistorVoltage`, `clampingVoltage`, `peakSurgeCurrent`.** Optional fields are plain numbers (not nullable).
