@@ -9,44 +9,24 @@
     "properties": {
         "manufacturerInfo": {
             "title": "potentiometerManufacturerInfo",
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-                "name": {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/name"
+            "allOf": [
+                {
+                    "$ref": "./utils.json#/$defs/manufacturerInfo"
                 },
-                "reference": {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/reference"
-                },
-                "status": {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/status"
-                },
-                "description": {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/description"
-                },
-                "orderCode": {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/orderCode"
-                },
-                "orderableCodes": {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/orderableCodes"
-                },
-                "datasheetUrl": {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/datasheetUrl"
-                },
-                "spiceModel": {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/spiceModel"
-                },
-                "family": {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/family"
-                },
-                "datasheetInfo": {
-                    "$ref": "#/$defs/datasheetInfo"
+                {
+                    "type": "object",
+                    "properties": {
+                        "datasheetInfo": {
+                            "$ref": "#/$defs/datasheetInfo"
+                        }
+                    },
+                    "required": [
+                        "name",
+                        "datasheetInfo"
+                    ]
                 }
-            },
-            "required": [
-                "name",
-                "datasheetInfo"
-            ]
+            ],
+            "unevaluatedProperties": false
         },
         "distributorsInfo": {
             "description": "Where to buy this component",
@@ -470,7 +450,7 @@
         },
         "mechanical": {
             "title": "potentiometerMechanical",
-            "description": "Mechanical specs — extends the PEAS mechanical base with the adjuster mechanics a fixed resistor has no room for (shaft, mounting, adjustment side, actuation). It composes the PEAS base directly rather than RAS utils#/$defs/mechanical because that def is SEALED and a sealed subschema cannot be extended; `case`, `pinout` and `landPattern` are therefore re-referenced here (they are $refs to the one PEAS definition, not copies of it).",
+            "description": "Mechanical specs — extends the PEAS mechanical base with the adjuster mechanics a fixed resistor has no room for (shaft, mounting, adjustment side, actuation). It composes the PEAS base directly rather than RAS utils#/$defs/mechanical because that def is SEALED and a sealed subschema cannot be extended. The inherited `pinout` is real for potentiometers: the three terminals are not interchangeable (clockwise end / wiper / counter-clockwise end), and a dual-gang part has six.",
             "allOf": [
                 {
                     "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoMechanical"
@@ -481,14 +461,6 @@
                         "case": {
                             "description": "Package code (e.g. '3296W', '16 mm', 'Citec 23').",
                             "type": "string"
-                        },
-                        "pinout": {
-                            "description": "Per-terminal function map (shared PEAS type). Real for potentiometers: the three terminals are not interchangeable (clockwise end / wiper / counter-clockwise end), and a dual-gang part has six.",
-                            "$ref": "https://psma.com/peas/utils.json#/$defs/pinout"
-                        },
-                        "landPattern": {
-                            "description": "Manufacturer-recommended PCB land pattern (shared PEAS type).",
-                            "$ref": "https://psma.com/peas/utils.json#/$defs/landPattern"
                         },
                         "mounting": {
                             "description": "How the body is held. 'panel' — bushing through a panel cut-out. 'board' — mounted on the PCB. 'bushing' — threaded bushing without a panel. 'chassis' — bracket or chassis fixing. 'surfaceMount' — SMD trimmer.",

@@ -2,8 +2,27 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://psma.com/ras/utils.json",
     "title": "RAS utils",
-    "description": "Shared sub-schemas reused by the RAS per-type documents (resistor, varistor, thermistor; potentiometer reuses `thermal` and `deratingCurve` but not `mechanical`). The `part` block is per-type (technology enums differ) \u2014 thermal, mechanical and deratingCurve are shared here. NOTE: `mechanical` is SEALED and therefore cannot be extended; a type needing extra mechanical fields (potentiometer: shaft, mounting, actuation) composes the PEAS mechanical base directly instead.",
+    "description": "Shared sub-schemas reused by the RAS per-type documents (resistor, varistor, thermistor; potentiometer reuses `manufacturerInfo`, `thermal` and `deratingCurve` but not `mechanical`). The `part` block is per-type (technology enums differ) \u2014 manufacturerInfo, thermal, mechanical and deratingCurve are shared here. NOTE: `mechanical` is SEALED and therefore cannot be extended; a type needing extra mechanical fields (potentiometer: shaft, mounting, actuation) composes the PEAS mechanical base directly instead.",
     "$defs": {
+        "manufacturerInfo": {
+            "description": "PEAS manufacturerInfo as the RAS types use it. Open base: each type adds its datasheetInfo and seals with unevaluatedProperties:false. The series is stated in datasheetInfo.part.series and the provenance in datasheetInfo.provenance, so those two keys are forbidden here.",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "series": {
+                            "not": {}
+                        },
+                        "provenance": {
+                            "not": {}
+                        }
+                    }
+                }
+            ]
+        },
         "thermal": {
             "title": "rasThermal",
             "description": "Thermal characteristics \u2014 extends PEAS datasheetInfoThermal with body-to-ambient thermal resistance.",
@@ -14,20 +33,19 @@
                 {
                     "type": "object",
                     "properties": {
-                        "operatingTemperature": {},
                         "thermalResistance": {
                             "description": "Thermal resistance from body to ambient, in K/W.",
                             "type": "number",
                             "minimum": 0
                         }
-                    },
-                    "additionalProperties": false
+                    }
                 }
-            ]
+            ],
+            "unevaluatedProperties": false
         },
         "mechanical": {
             "title": "rasMechanical",
-            "description": "Mechanical specs \u2014 extends PEAS datasheetInfoMechanical with a package case field.",
+            "description": "Mechanical specs \u2014 extends PEAS datasheetInfoMechanical with a package case field. The inherited pinout is rarely needed for two-terminal parts; it is real for four-terminal (Kelvin) current-sense resistors and resistor networks.",
             "allOf": [
                 {
                     "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoMechanical"
@@ -35,29 +53,14 @@
                 {
                     "type": "object",
                     "properties": {
-                        "length": {},
-                        "width": {},
-                        "height": {},
-                        "diameter": {},
-                        "weight": {},
-                        "shapeType": {},
-                        "assemblyType": {},
                         "case": {
                             "type": "string",
                             "description": "Package code (e.g. 0603, 2512, axial)."
-                        },
-                        "pinout": {
-                            "description": "Per-terminal function map (shared PEAS type, hoisted 2026-08). Rarely needed for 2-terminal parts; real for current-sense 4-terminal (Kelvin) resistors and resistor networks.",
-                            "$ref": "https://psma.com/peas/utils.json#/$defs/pinout"
-                        },
-                        "landPattern": {
-                            "description": "Manufacturer-recommended PCB land pattern (shared PEAS type, hoisted 2026-08).",
-                            "$ref": "https://psma.com/peas/utils.json#/$defs/landPattern"
                         }
-                    },
-                    "additionalProperties": false
+                    }
                 }
-            ]
+            ],
+            "unevaluatedProperties": false
         },
         "deratingCurve": {
             "title": "deratingCurve",

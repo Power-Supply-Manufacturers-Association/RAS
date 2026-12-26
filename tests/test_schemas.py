@@ -715,3 +715,42 @@ def test_varistor_technology_is_one_named_def():
     dr = _load(SCHEMA_DIR / "inputs" / "designRequirements.json")
     items = dr["allOf"][1]["oneOf"][1]["properties"]["allowedTechnologies"]["items"]
     assert items == {"$ref": "https://psma.com/ras/varistor.json#/$defs/technology"}
+
+
+# --- objects built on a PEAS base: inherited keys accepted, unknown and forbidden ones rejected ---
+
+@pytest.mark.parametrize("path", [["manufacturerInfo"], ["manufacturerInfo", "datasheetInfo", "part"],
+                                  ["manufacturerInfo", "datasheetInfo", "thermal"],
+                                  ["manufacturerInfo", "datasheetInfo", "mechanical"]])
+def test_extended_base_rejects_unknown_key(ras_validator, resistor_doc, path):
+    node = resistor_doc["resistor"]
+    for key in path:
+        node = node.setdefault(key, {})
+    assert_valid(ras_validator, resistor_doc)
+    node["notAField"] = 1
+    assert_invalid(ras_validator, resistor_doc)
+
+
+@pytest.mark.parametrize("key,value", [("series", "X"), ("provenance", [{"source": "manufacturerDatasheet"}])])
+def test_manufacturer_info_series_and_provenance_have_another_home(ras_validator, resistor_doc, key, value):
+    resistor_doc["resistor"]["manufacturerInfo"][key] = value
+    assert_invalid(ras_validator, resistor_doc)
+
+
+def test_storage_temperature_is_inherited(ras_validator, resistor_doc):
+    thermal = resistor_doc["resistor"]["manufacturerInfo"]["datasheetInfo"].setdefault("thermal", {})
+    thermal["storageTemperature"] = {"minimum": -55, "maximum": 125}
+    assert_valid(ras_validator, resistor_doc)
+    thermal["storageTemperature"] = "-55 to 125"
+    assert_invalid(ras_validator, resistor_doc)
+
+
+@pytest.mark.parametrize("fixture,device", [("varistor_doc", "varistor"), ("thermistor_doc", "thermistor"), ("potentiometer_doc", "potentiometer")])
+@pytest.mark.parametrize("block", ["manufacturerInfo", "part", "thermal", "mechanical"])
+def test_every_ras_type_is_sealed(request, ras_validator, fixture, device, block):
+    doc = request.getfixturevalue(fixture)
+    mi = doc[device]["manufacturerInfo"]
+    target = mi if block == "manufacturerInfo" else mi["datasheetInfo"].setdefault(block, {})
+    assert_valid(ras_validator, doc)
+    target["notAField"] = 1
+    assert_invalid(ras_validator, doc)

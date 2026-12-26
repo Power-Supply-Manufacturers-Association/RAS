@@ -119,7 +119,7 @@ Describes a fixed resistor. Closed object with three optional properties, constr
 
 ## manufacturerInfo
 
-**Required: `name`, `datasheetInfo`.** The other fields `$ref` the shared PEAS `manufacturerInfo` field definitions.
+**Required: `name`, `datasheetInfo`.** Composed as `allOf [ `utils.json#/$defs/manufacturerInfo`, itself an extension of the PEAS one, extension ]` sealed with `unevaluatedProperties: false`; the other fields are inherited. `series` and `provenance` are forbidden here: they are stated in `datasheetInfo.part.series` and `datasheetInfo.provenance`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -225,6 +225,7 @@ Thermal characteristics, shared by resistor, varistor, thermistor and potentiome
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `operatingTemperature` | [dimensionWithTolerance](#dimensionwithtolerance) | No | Operating temperature range in Celsius. Uses `minimum` and `maximum` fields (e.g., `{"minimum": -55, "maximum": 155}`). |
+| `storageTemperature` | [dimensionWithTolerance](#dimensionwithtolerance) | No | Non-operating storage temperature range in Celsius (inherited from the PEAS base). |
 | `thermalResistance` | number ≥ 0 | No | Thermal resistance from body to ambient, in K/W. |
 
 ---
@@ -494,7 +495,7 @@ A **closed `oneOf` discriminated by a pinned `law` const**: every branch fixes i
 
 ### potentiometer mechanical
 
-Extends the PEAS `datasheetInfoMechanical` base by `allOf`, sealed with top-level `unevaluatedProperties: false`, so it carries the base's `length` / `width` / `height` / `diameter` / `weight` / `shapeType` / `assemblyType` plus the fields below. It composes the PEAS base directly rather than the shared RAS `mechanical` because that `$def` is *sealed* and a sealed subschema cannot be extended; `case`, `pinout` and `landPattern` are re-referenced here (they are `$ref`s to the single PEAS definition, not copies of it).
+Extends the PEAS `datasheetInfoMechanical` base by `allOf`, sealed with top-level `unevaluatedProperties: false`, so it carries the base's `length` / `width` / `height` / `diameter` / `weight` / `shapeType` / `assemblyType` plus the fields below. It composes the PEAS base directly rather than the shared RAS `mechanical` because that `$def` is *sealed* and a sealed subschema cannot be extended; `pinout` and `landPattern` come from the PEAS base.
 
 | Field | Type | Unit | Description |
 |-------|------|------|-------------|
