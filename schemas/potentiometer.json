@@ -338,11 +338,70 @@
             "required": [
                 "part",
                 "electrical"
+            ],
+            "allOf": [
+                {
+                    "$comment": "technologyNotStated is a claim about the maker's documents, so it needs evidence: a provenance entry, not retracted, that comes from the maker, lists part.technology and records that the document was read. The schema can demand the evidence, not check that the claim is true. Same rule as CONAS ratingsNotPublished.",
+                    "if": {
+                        "required": [
+                            "part"
+                        ],
+                        "properties": {
+                            "part": {
+                                "required": [
+                                    "technologyNotStated"
+                                ]
+                            }
+                        }
+                    },
+                    "then": {
+                        "required": [
+                            "provenance"
+                        ],
+                        "properties": {
+                            "provenance": {
+                                "contains": {
+                                    "properties": {
+                                        "source": {
+                                            "enum": [
+                                                "manufacturerDatasheet",
+                                                "manufacturerParametric",
+                                                "manufacturerDatabase"
+                                            ]
+                                        },
+                                        "fields": {
+                                            "contains": {
+                                                "enum": [
+                                                    "part.technology",
+                                                    "datasheetInfo.part.technology"
+                                                ]
+                                            }
+                                        },
+                                        "verification": {
+                                            "enum": [
+                                                "seriesConfirmed",
+                                                "partNamed",
+                                                "valuesReadFromSource"
+                                            ]
+                                        },
+                                        "retracted": {
+                                            "const": false
+                                        }
+                                    },
+                                    "required": [
+                                        "fields",
+                                        "verification"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
             ]
         },
         "part": {
             "title": "potentiometerPart",
-            "description": "Basic potentiometer part identification. Extends the PEAS part base by allOf and is sealed with unevaluatedProperties:false (the sanctioned RAS composition idiom), so the base's partNumber / series / case / description are inherited rather than re-declared.",
+            "description": "Basic potentiometer part identification. Extends the PEAS part base by allOf and is sealed with unevaluatedProperties:false (the sanctioned RAS composition idiom), so the base's partNumber / series / case / description are inherited rather than re-declared. Exactly one of technology and technologyNotStated is present.",
             "allOf": [
                 {
                     "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoPartBase"
@@ -352,6 +411,14 @@
                     "properties": {
                         "technology": {
                             "$ref": "#/$defs/technology"
+                        },
+                        "technologyNotStated": {
+                            "description": "True when the maker's documents were read and name none of the technology values: they print no element at all, or only a name the list does not have (such as a trademark they do not explain). Never used for an element that was not looked for, and never guessed around: a finite resolution or 'infinite resolution' is a hint, not a stated element. Needs a provenance entry from the maker's documents that lists part.technology.",
+                            "$comment": "Only true is accepted. Written as not-false because quicktype, which generates the C++ types, stops on a boolean const.",
+                            "type": "boolean",
+                            "not": {
+                                "const": false
+                            }
                         },
                         "adjustmentAccess": {
                             "description": "Who is expected to turn it. 'userAdjustable' — a front-panel control turned in service. 'trimmer' — set once at manufacture or calibration ('set-and-forget'), typically screwdriver-adjusted.",
@@ -368,8 +435,17 @@
                 }
             ],
             "unevaluatedProperties": false,
-            "required": [
-                "technology"
+            "oneOf": [
+                {
+                    "required": [
+                        "technology"
+                    ]
+                },
+                {
+                    "required": [
+                        "technologyNotStated"
+                    ]
+                }
             ]
         },
         "electrical": {

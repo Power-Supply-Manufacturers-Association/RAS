@@ -62,7 +62,7 @@ Varistors have their own 5-value technology enum (`schemas/varistor.json#/$defs/
 
 Thermistors have a 2-value technology enum (`schemas/thermistor.json#/$defs/technology`): `ntc` (temperature sensing/compensation, inrush current limiting), `ptc` (ceramic switching PTC — overtemperature sensing, self-regulating heating). **Scope note**: resettable polymer PTC fuses (PPTC / "polyfuse") are protection parts, NOT thermistors, and are out of RAS scope.
 
-Potentiometers have a 7-value technology enum (`schemas/potentiometer.json#/$defs/technology`): `cermet`, `carbonComposition`, `carbonFilm`, `conductivePlastic`, `wirewound`, `thickFilm`, `thinFilm`.
+Potentiometers have a 7-value technology enum (`schemas/potentiometer.json#/$defs/technology`): `cermet`, `carbonComposition`, `carbonFilm`, `conductivePlastic`, `wirewound`, `thickFilm`, `thinFilm`. A part whose maker's documents name none of them carries `technologyNotStated: true` instead, backed by a maker provenance entry.
 
 ### Why a potentiometer is not a resistor
 
@@ -548,6 +548,7 @@ RAS/
 |     +-- 05_potentiometer_3296w_trimmer.json   # 25-turn cermet trimmer
 |     +-- 06_potentiometer_te_citec_dual.json   # Dual-gang carbon panel potentiometer
 |     +-- 07_resistor_te_ccr2_10k.json     # TE CGS CCR2 ceramic-composition snubber resistor
+|     +-- 08_potentiometer_6534s_no_element.json   # Precision potentiometer whose sheet names no element (technologyNotStated)
 +-- docs/
       +-- schema.md         # Detailed field-by-field schema reference
 ```

@@ -440,7 +440,8 @@ All SI, with **one documented exception**: `actuation.mechanicalTravel` and `act
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `technology` | string (enum) | Yes | Resistive-element material — see below |
+| `technology` | string (enum) | Exactly one of these two | Resistive-element material — see below |
+| `technologyNotStated` | boolean, only `true` | Exactly one of these two | The maker's documents were read and name none of the values below. Stands in the place of `technology` — see [An element the sheet does not name](#an-element-the-sheet-does-not-name) |
 | `adjustmentAccess` | string (enum) | No | `userAdjustable` (a control turned in service) or `trimmer` (set once at manufacture/calibration) |
 | `matchcodeDescription` | string | No | Human-readable description of the part |
 
@@ -457,6 +458,24 @@ A named `$def` (`potentiometer.json#/$defs/technology`) so requirement-side `all
 | `wirewound` | Resistance wire on a former — high power, stepwise (finite `resolution`) |
 | `thickFilm` | Printed film on a substrate |
 | `thinFilm` | Sputtered film on a substrate |
+
+#### An element the sheet does not name
+
+A potentiometer part carries exactly one of `technology` and `technologyNotStated: true`, never both, never
+neither. The marker covers a sheet that prints no element at all, and one that prints only a name the list does
+not have (for example a trademark it does not explain).
+
+- The marker is a claim about the maker's documents, so the record must back it: at least one `provenance[]`
+  entry, not retracted, whose `source` is `manufacturerDatasheet`, `manufacturerParametric` or
+  `manufacturerDatabase`, whose `fields` lists `part.technology` (or `datasheetInfo.part.technology`) and whose
+  `verification` is `seriesConfirmed`, `partNamed` or `valuesReadFromSource`. The schema checks that the evidence
+  is there, not that the claim is true.
+- An element nobody has looked for is not "not stated": leave the record out until its sheet is read.
+- "Essentially infinite" resolution does not name an element, and neither does a finite one. Do not derive a
+  value from them.
+- A reader that finds the marker treats the element as unknown.
+
+See `examples/08_potentiometer_6534s_no_element.json`.
 
 ### potentiometer electrical
 
@@ -557,6 +576,7 @@ A potentiometer is emitted as two resistors sharing a wiper node. Closed object.
 
 - [`examples/05_potentiometer_3296w_trimmer.json`](../examples/05_potentiometer_3296w_trimmer.json) — a 10 kΩ 25-turn cermet trimmer: linear taper, rotary actuation with `turns`, clutched end stop, three-pin pinout, `modelParams` with the wiper at mid-travel.
 - [`examples/06_potentiometer_te_citec_dual.json`](../examples/06_potentiometer_te_citec_dual.json) — a real TE Citec **dual-gang** carbon panel potentiometer, showing the shape of the catalogue data as actually sourced: `gangs: 2`, panel mounting, side adjustment, right-angle terminals, 6.35 × 50 mm shaft, and **`taper` and `turns` deliberately absent** because TE's parametric data does not carry them. The schema models them because a potentiometer *has* them; a record omits them until they are sourced.
+- [`examples/08_potentiometer_6534s_no_element.json`](../examples/08_potentiometer_6534s_no_element.json) — a Bourns 6534 servo-mount precision potentiometer whose sheet prints no resistive element: `part.technologyNotStated`, backed by the datasheet provenance entry.
 
 ---
 

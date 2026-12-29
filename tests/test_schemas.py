@@ -783,3 +783,72 @@ def test_varistor_integrated_thermal_disconnect(ras_validator, varistor_doc, val
 def test_integrated_thermal_disconnect_is_varistor_only(ras_validator, thermistor_doc):
     thermistor_doc["thermistor"]["manufacturerInfo"]["datasheetInfo"]["part"]["integratedThermalDisconnect"] = True
     assert_invalid(ras_validator, thermistor_doc)
+
+
+# --- potentiometer part.technologyNotStated: in the place of technology, with maker's evidence ---
+
+NO_ELEMENT = {"source": "manufacturerDatasheet", "sourceName": "X data sheet", "fields": ["part.technology"],
+              "verification": "partNamed", "verificationDate": "2026-12-30"}
+
+
+def _no_element(doc, **evidence):
+    """The potentiometer with the marker instead of technology and one evidence entry; None drops a key of it."""
+    di = doc["potentiometer"]["manufacturerInfo"]["datasheetInfo"]
+    di["part"].pop("technology", None)
+    di["part"]["technologyNotStated"] = True
+    di["provenance"] = [{k: v for k, v in {**NO_ELEMENT, **evidence}.items() if v is not None}]
+    return di
+
+
+def test_potentiometer_no_element_example_validates(ras_validator):
+    doc = _load(EXAMPLES_DIR / "08_potentiometer_6534s_no_element.json")
+    part = doc["potentiometer"]["manufacturerInfo"]["datasheetInfo"]["part"]
+    assert part["technologyNotStated"] is True and "technology" not in part
+    assert_valid(ras_validator, doc)
+
+
+@pytest.mark.parametrize("evidence", [
+    {}, {"fields": ["datasheetInfo.part.technology"]}, {"retracted": False},
+    {"source": "manufacturerParametric", "verification": "seriesConfirmed"},
+    {"source": "manufacturerDatabase", "verification": "valuesReadFromSource"}])
+def test_potentiometer_technology_not_stated_with_evidence(ras_validator, potentiometer_doc, evidence):
+    _no_element(potentiometer_doc, **evidence)
+    assert_valid(ras_validator, potentiometer_doc)
+
+
+@pytest.mark.parametrize("evidence", [
+    {"source": "distributor"}, {"source": "convention", "derivation": "x"}, {"fields": ["part.series"]},
+    {"fields": None}, {"verification": "notAttempted"}, {"verification": None, "verificationDate": None},
+    {"retracted": True, "retractionReason": "superseded"}])
+def test_potentiometer_technology_not_stated_needs_maker_evidence(ras_validator, potentiometer_doc, evidence):
+    _no_element(potentiometer_doc, **evidence)
+    assert_invalid(ras_validator, potentiometer_doc)
+
+
+def test_potentiometer_technology_not_stated_without_provenance_rejected(ras_validator, potentiometer_doc):
+    del _no_element(potentiometer_doc)["provenance"]
+    assert_invalid(ras_validator, potentiometer_doc)
+
+
+def test_potentiometer_technology_or_marker_exactly_one(ras_validator, potentiometer_doc):
+    di = _no_element(potentiometer_doc)
+    di["part"]["technology"] = "cermet"
+    assert_invalid(ras_validator, potentiometer_doc)      # both
+    del di["part"]["technologyNotStated"]
+    assert_valid(ras_validator, potentiometer_doc)        # technology alone
+    del di["part"]["technology"]
+    assert_invalid(ras_validator, potentiometer_doc)      # neither
+    di["part"]["technologyNotStated"] = False
+    assert_invalid(ras_validator, potentiometer_doc)      # false states nothing
+
+
+@pytest.mark.parametrize("fixture,device", [("resistor_doc", "resistor"), ("varistor_doc", "varistor"),
+                                            ("thermistor_doc", "thermistor")])
+def test_technology_not_stated_is_potentiometer_only(request, ras_validator, fixture, device):
+    doc = request.getfixturevalue(fixture)
+    assert_valid(ras_validator, doc)
+    di = doc[device]["manufacturerInfo"]["datasheetInfo"]
+    di["provenance"] = [NO_ELEMENT]
+    assert_valid(ras_validator, doc)
+    di["part"]["technologyNotStated"] = True
+    assert_invalid(ras_validator, doc)
