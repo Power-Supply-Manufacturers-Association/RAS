@@ -304,6 +304,17 @@ def test_derating_curve_amplitude_in_range(ras_validator, resistor_doc):
     assert_invalid(ras_validator, resistor_doc)
 
 
+@pytest.mark.parametrize("curve, ok", [
+    ({"temperature": [70, 155], "amplitude": [1, 0]}, True),
+    ({"temperature": [70, 155], "amplitude": [1, -0.1]}, False),
+    ({"temperature": [70], "amplitude": [1]}, False),
+    ({"amplitude": [1, 0]}, False),
+    ({"temperature": [70, 155], "amplitude": [1, 0], "unit": "%"}, False)])
+def test_derating_curve_is_the_peas_type(ras_validator, resistor_doc, curve, ok):
+    resistor_doc["resistor"]["manufacturerInfo"]["datasheetInfo"]["factors"]["powerDerating"] = curve
+    (assert_valid if ok else assert_invalid)(ras_validator, resistor_doc)
+
+
 # ---------------------------------------------------------------------------
 # designRequirements discriminator
 # ---------------------------------------------------------------------------

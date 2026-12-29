@@ -64,32 +64,23 @@
         },
         "deratingCurve": {
             "title": "deratingCurve",
-            "description": "Power / current / voltage derating curve as paired arrays. Index-aligned: amplitude[i] is the rated fraction at temperature[i].",
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-                "temperature": {
-                    "description": "Temperature breakpoints, in Celsius.",
-                    "type": "array",
-                    "items": {
-                        "type": "number"
-                    },
-                    "minItems": 2
+            "description": "PEAS deratingCurve with `amplitude` limited to 0..1, so a percentage stored by mistake is rejected.",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/deratingCurve"
                 },
-                "amplitude": {
-                    "description": "Derating fraction (0..1) at each temperature breakpoint.",
-                    "type": "array",
-                    "items": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 1
-                    },
-                    "minItems": 2
+                {
+                    "type": "object",
+                    "properties": {
+                        "amplitude": {
+                            "type": "array",
+                            "items": {
+                                "type": "number",
+                                "maximum": 1
+                            }
+                        }
+                    }
                 }
-            },
-            "required": [
-                "temperature",
-                "amplitude"
             ]
         }
     }

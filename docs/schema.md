@@ -274,7 +274,7 @@ Derating factors that define how the maximum power rating decreases with tempera
 
 ### deratingCurve
 
-Defined in `utils.json#/$defs/deratingCurve`. Paired, index-aligned arrays: `amplitude[i]` is the rated fraction at `temperature[i]`. **Both arrays required, min 2 points each.**
+Defined in `utils.json#/$defs/deratingCurve`: the PEAS `deratingCurve` with `amplitude` limited to 1. Paired, index-aligned arrays: `amplitude[i]` is the rated fraction at `temperature[i]`. **Both arrays required, min 2 points each.**
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -598,7 +598,7 @@ Computed results for **one operating point**; the top-level RAS document holds a
 
 ## Shared Types
 
-`RAS/schemas/utils.json` holds the RAS-shared sub-schemas [`thermal`](#thermal), [`mechanical`](#mechanical), and [`deratingCurve`](#deratingcurve). The generic primitives below live in `PEAS/schemas/utils.json` and are referenced by absolute `$id`.
+`RAS/schemas/utils.json` holds the RAS-shared sub-schemas [`thermal`](#thermal), [`mechanical`](#mechanical), and [`deratingCurve`](#deratingcurve) (an alias of the PEAS type that keeps the limit of 1). The generic primitives below live in `PEAS/schemas/utils.json` and are referenced by absolute `$id`.
 
 ### dimensionWithTolerance
 

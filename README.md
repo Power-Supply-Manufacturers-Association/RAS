@@ -537,7 +537,7 @@ RAS/
 |     +-- thermistor.json   # Thermistor (NTC / PTC) component schema
 |     +-- potentiometer.json # Potentiometer / rheostat / trimmer component schema
 |     +-- outputs.json      # Computed results schema (7 sealed blocks)
-|     +-- utils.json        # RAS shared types (thermal, mechanical, deratingCurve)
+|     +-- utils.json        # RAS shared types (thermal, mechanical, deratingCurve = PEAS type, at most 1)
 +-- data/
 |     +-- resistors.ndjson  # Manufacturing building blocks (series definitions)
 +-- examples/
