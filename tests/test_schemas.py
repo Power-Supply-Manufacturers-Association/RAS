@@ -863,3 +863,45 @@ def test_technology_not_stated_is_potentiometer_only(request, ras_validator, fix
     assert_valid(ras_validator, doc)
     di["part"]["technologyNotStated"] = True
     assert_invalid(ras_validator, doc)
+
+
+def _terminal_curve():
+    return {"temperature": [-55, 90, 155], "amplitude": [1, 1, 0]}
+
+
+def _with_ambient_and_terminal(doc, ref="ambient"):
+    el = _resistor_electrical(doc)
+    el["powerRatingTemperature"] = 70
+    el["powerRatingTemperatureReference"] = ref
+    f = doc["resistor"]["manufacturerInfo"]["datasheetInfo"].setdefault("factors", {})
+    f["powerDerating"] = {"temperature": [-55, 70, 155], "amplitude": [1, 1, 0]}
+    f["terminalPowerDerating"] = _terminal_curve()
+    return f
+
+
+def test_terminal_power_derating_beside_ambient_accepted(ras_validator, resistor_doc):
+    _with_ambient_and_terminal(resistor_doc)
+    assert_valid(ras_validator, resistor_doc)
+
+
+def test_terminal_power_derating_requires_power_derating(ras_validator, resistor_doc):
+    f = _with_ambient_and_terminal(resistor_doc)
+    del f["powerDerating"]
+    assert_invalid(ras_validator, resistor_doc)
+
+
+def test_terminal_power_derating_rejects_terminal_reference(ras_validator, resistor_doc):
+    _with_ambient_and_terminal(resistor_doc, ref="terminal")
+    assert_invalid(ras_validator, resistor_doc)
+
+
+def test_terminal_power_derating_requires_a_stated_reference(ras_validator, resistor_doc):
+    _with_ambient_and_terminal(resistor_doc)
+    del _resistor_electrical(resistor_doc)["powerRatingTemperatureReference"]
+    assert_invalid(ras_validator, resistor_doc)
+
+
+def test_terminal_power_derating_amplitude_is_a_fraction(ras_validator, resistor_doc):
+    f = _with_ambient_and_terminal(resistor_doc)
+    f["terminalPowerDerating"]["amplitude"] = [100, 100, 0]
+    assert_invalid(ras_validator, resistor_doc)

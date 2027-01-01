@@ -266,11 +266,12 @@ The SPICE temperature model is: `R(T) = R * (1 + tcr1*(T-Tnom) + tcr2*(T-Tnom)^2
 
 ## factors
 
-Derating factors that define how the maximum power rating decreases with temperature. A single optional property:
+Derating factors that define how the maximum power rating decreases with temperature. Two optional properties:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `powerDerating` | [deratingCurve](#deratingcurve) | No | Power derating curve vs. temperature |
+| `powerDerating` | [deratingCurve](#deratingcurve) | No | Power derating curve vs. temperature, measured where `electrical.powerRatingTemperatureReference` says |
+| `terminalPowerDerating` | [deratingCurve](#deratingcurve) | No | (2027-01-01) Power derating vs. the part's **terminal** temperature, for a sheet that prints a terminal-temperature chart **in addition to** the ambient chart in `powerDerating` (KOA RN412ES: ambient knee 70 °C, terminal-part knee 90 °C). Requires `powerDerating`, and `electrical.powerRatingTemperatureReference` = `ambient`. A sheet that prints only a terminal-temperature chart uses `powerDerating` with the reference `terminal` instead. |
 
 ### deratingCurve
 

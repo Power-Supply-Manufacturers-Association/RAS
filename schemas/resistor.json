@@ -139,6 +139,22 @@
             ],
             "allOf": [
                 {
+                    "$comment": "A second, terminal-temperature derating curve only sits beside an AMBIENT-referenced rating: the headline rating and powerDerating must then be ambient.",
+                    "if": {
+                        "required": [ "factors" ],
+                        "properties": { "factors": { "required": [ "terminalPowerDerating" ] } }
+                    },
+                    "then": {
+                        "required": [ "electrical" ],
+                        "properties": {
+                            "electrical": {
+                                "required": [ "powerRatingTemperatureReference" ],
+                                "properties": { "powerRatingTemperatureReference": { "const": "ambient" } }
+                            }
+                        }
+                    }
+                },
+                {
                     "$comment": "An internal connection relates elements: only a network (a count of identical elements, or elements[]) can state one.",
                     "if": {
                         "required": [
@@ -427,7 +443,14 @@
                 "powerDerating": {
                     "description": "Power derating curve.",
                     "$ref": "./utils.json#/$defs/deratingCurve"
+                },
+                "terminalPowerDerating": {
+                    "description": "Power derating against the part's TERMINAL temperature, for a sheet that prints a terminal-temperature chart IN ADDITION to the ambient chart in powerDerating (KOA RN412ES: ambient knee 70 C in powerDerating, terminal-part knee 90 C here). temperature in Celsius at the terminal, amplitude 0..1 of powerRating. Requires powerDerating, and electrical.powerRatingTemperatureReference = 'ambient'. A sheet that prints ONLY a terminal-temperature chart uses powerDerating with powerRatingTemperatureReference = 'terminal' instead.",
+                    "$ref": "./utils.json#/$defs/deratingCurve"
                 }
+            },
+            "dependentRequired": {
+                "terminalPowerDerating": [ "powerDerating" ]
             }
         }
     }
